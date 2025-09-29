@@ -7,15 +7,518 @@
 
 import SwiftUI
 
-struct ContentView: View {
-    var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+// Difficulty levels
+enum Difficulty: String, CaseIterable, Identifiable {
+    case easy = "简单"
+    case medium = "中等"
+    case hard = "困难"
+    case expert = "专家"
+
+    var id: String { rawValue }
+
+    // number of cells to remove (approximate)
+    var removeCount: Int {
+        switch self {
+        case .easy: return 36
+        case .medium: return 46
+        case .hard: return 54
+        case .expert: return 60
         }
-        .padding()
+    }
+    
+    var maxErrors: Int {
+        switch self {
+        case .easy: return 10
+        case .medium: return 5
+        case .hard: return 4
+        case .expert: return 3
+        }
+    }
+}
+
+// Board model
+class SudokuBoard: ObservableObject {
+    @Published var cells: [Int] // 0 means empty
+    @Published var given: [Bool]
+    @Published var errors: Int = 0
+    @Published var pencilMarks: [[Int]]
+    @Published var isLoading = false // 0 means empty
+    
+    @Published var elapsed: Int = 0
+    @Published private var timer: Timer? = nil
+
+    var solution: [Int]
+    var maxErrors: Int
+    
+    init(difficulty: Difficulty) {
+        self.cells = Array(repeating: 0, count: 81)
+        self.given = Array(repeating: false, count: 81)
+        self.solution = Array(repeating: 0, count: 81)
+        self.maxErrors = difficulty.maxErrors
+        self.pencilMarks = Array(repeating: [], count: 81)
+        newGame(difficulty: difficulty)
+    }
+
+    func index(row: Int, col: Int) -> Int { row * 9 + col }
+
+    func newGame(difficulty: Difficulty) {
+        stopTimer()
+        isLoading = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            var full = Array(repeating: 0, count: 81)
+            _ = SudokuGenerator.fill(&full)
+            self.solution = full
+            self.maxErrors = difficulty.maxErrors
+
+            var puzzle = full
+            SudokuGenerator.removeCells(&puzzle, removeCount: difficulty.removeCount, original: full)
+
+            DispatchQueue.main.async {
+                self.isLoading = false
+                self.errors = 0
+                self.pencilMarks = Array(repeating: [], count: 81)
+                self.cells = puzzle
+                self.given = puzzle.map { $0 != 0 }
+                self.startTimer()
+            }
+        }
+    }
+    
+    func place(number: Int, at index: Int, pencil: Bool = false) -> Bool {
+        guard !given[index] else { return false }
+        if pencil {
+            if pencilMarks[index].contains(number) {
+                pencilMarks[index].removeAll { $0 == number }
+            } else {
+                pencilMarks[index].append(number)
+                pencilMarks[index].sort()
+            }
+            return true
+        } else {
+            defer {
+                if isCompleted {
+                    stopTimer()
+                }
+            }
+            if solution[index] == number {
+                cells[index] = number
+                pencilMarks[index] = []
+                return true
+            } else {
+                errors += 1
+                return false
+            }
+        }
+    }
+    
+    var isFailed: Bool { errors >= maxErrors }
+    var isCompleted: Bool { cells == solution }
+
+    func isGiven(at index: Int) -> Bool { given[index] }
+
+    func set(value: Int?, at index: Int) {
+        guard !isGiven(at: index) else { return }
+        cells[index] = value ?? 0
+    }
+
+    func check() -> Bool {
+        for i in 0..<81 {
+            if cells[i] != solution[i] { return false }
+        }
+        return true
+    }
+
+    func hint(index: Int?) {
+        if let idx = index ?? cells.enumerated().first(where: { $0.element == 0 })?.offset {
+            cells[idx] = solution[idx]
+        }
+    }
+
+    func solve() {
+        cells = solution
+    }
+    
+    func redo() {
+        stopTimer()
+        given.enumerated().forEach {
+            if !$0.element {
+                set(value: nil, at: $0.offset)
+            }
+        }
+        pencilMarks = Array(repeating: [], count: 81)
+        startTimer()
+    }
+    
+    private func startTimer() {
+        elapsed = 0
+        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            self?.elapsed += 1
+        }
+    }
+    
+    private func stopTimer() {
+        timer?.invalidate()
+        timer = nil
+    }
+}
+
+// Generator & Solver utilities
+struct SudokuGenerator {
+    static func fill(_ board: inout [Int]) -> Bool {
+        if !board.contains(0) { return true }
+
+        var bestIndex: Int? = nil
+        var bestCandidates: [Int] = []
+
+        for i in 0..<81 where board[i] == 0 {
+            let row = i / 9
+            let col = i % 9
+            var candidates: [Int] = []
+            for n in 1...9 {
+                if isValid(board, row: row, col: col, val: n) {
+                    candidates.append(n)
+                }
+            }
+            if candidates.isEmpty { return false }
+            if bestIndex == nil || candidates.count < bestCandidates.count {
+                bestIndex = i
+                bestCandidates = candidates
+                if bestCandidates.count == 1 { break }
+            }
+        }
+
+        guard let pos = bestIndex else { return true }
+
+        var nums = bestCandidates
+        nums.shuffle()
+        for n in nums {
+            board[pos] = n
+            if fill(&board) { return true }
+            board[pos] = 0
+        }
+
+        return false
+    }
+
+    static func isValid(_ board: [Int], row: Int, col: Int, val: Int) -> Bool {
+        for c in 0..<9 {
+            if board[row*9 + c] == val { return false }
+        }
+        for r in 0..<9 {
+            if board[r*9 + col] == val { return false }
+        }
+        let br = (row/3)*3, bc = (col/3)*3
+        for r in br..<(br+3) {
+            for c in bc..<(bc+3) {
+                if board[r*9 + c] == val { return false }
+            }
+        }
+        return true
+    }
+
+    static func removeCells(_ board: inout [Int], removeCount: Int, original: [Int]) {
+        var positions = Array(0..<81)
+        positions.shuffle()
+        var removed = 0
+        for pos in positions {
+            if removed >= removeCount { break }
+            if board[pos] == 0 { continue }
+            let backup = board[pos]
+            board[pos] = 0
+
+//            var boardCopy = board
+//            let count = Solver.countSolutions(&boardCopy, limit: 2)
+            let solver = DLXSolver.buildMatrix(board: board)
+            let count = solver.solve(limit: 2)
+            if count != 1 {
+                board[pos] = backup
+            } else {
+                removed += 1
+            }
+        }
+    }
+}
+
+struct Solver {
+    static func solve(_ board: inout [Int]) -> Bool {
+        if let idx = board.firstIndex(of: 0) {
+            let row = idx / 9
+            let col = idx % 9
+            for n in 1...9 {
+                if SudokuGenerator.isValid(board, row: row, col: col, val: n) {
+                    board[idx] = n
+                    if solve(&board) { return true }
+                    board[idx] = 0
+                }
+            }
+            return false
+        } else {
+            return true
+        }
+    }
+
+    static func countSolutions(_ board: inout [Int], limit: Int) -> Int {
+        var count = 0
+        _ = backtrackCount(&board, &count, limit)
+        return count
+    }
+
+    private static func backtrackCount(_ board: inout [Int], _ count: inout Int, _ limit: Int) -> Bool {
+        if count >= limit { return true }
+        if let idx = board.firstIndex(of: 0) {
+            let row = idx / 9
+            let col = idx % 9
+            for n in 1...9 {
+                if SudokuGenerator.isValid(board, row: row, col: col, val: n) {
+                    board[idx] = n
+                    _ = backtrackCount(&board, &count, limit)
+                    board[idx] = 0
+                    if count >= limit { return true }
+                }
+            }
+            return false
+        } else {
+            count += 1
+            return false
+        }
+    }
+}
+
+// MARK: - SwiftUI Views
+
+struct ContentView: View {
+    @StateObject var board: SudokuBoard
+    @State private var selected: Int? = nil
+    @State private var difficulty: Difficulty = .easy
+    @State private var showAlert = false
+    @State private var message = ""
+    @State private var pencilMode: Bool = false
+    
+    init() {
+        let difficulty: Difficulty = .easy
+        self.difficulty = difficulty
+        _board = StateObject(wrappedValue: SudokuBoard(difficulty: difficulty))
+    }
+
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 12) {
+                HStack {
+                    Picker("难度", selection: $difficulty) {
+                        ForEach(Difficulty.allCases) { d in
+                            Text(d.rawValue).tag(d)
+                        }
+                    }
+                    .pickerStyle(SegmentedPickerStyle())
+                    .onChange(of: difficulty) { newDiff in
+                        board.newGame(difficulty: difficulty)
+                    }
+                    
+                    Button("新游戏") {
+                        board.newGame(difficulty: difficulty)
+                        selected = nil
+                    }
+                    .padding(.leading, 8)
+                }
+                .padding(.horizontal)
+
+                SudokuGridView(board: board, selected: $selected)
+                    .frame(maxWidth: 450)
+                    .padding(.horizontal, 16)
+               
+                HStack {
+                    Text("时间: \(formatTime(board.elapsed))")
+                        .font(.headline)
+                        .padding()
+                    
+                    Spacer()
+
+                    if board.isFailed {
+                        Text("本轮失败")
+                    } else {
+                        Text("还可错\(board.maxErrors - board.errors)次")
+                    }
+
+                    Spacer()
+
+                    Toggle("草稿模式", isOn: $pencilMode)
+                        .padding()
+                }
+                
+                NumberPadView { n in
+                    if let s = selected, !board.isGiven(at: s) {
+                        let ok = board.place(number: n, at: s, pencil: pencilMode)
+                        if !ok && !pencilMode {
+                            message = "错误！还可以错 \(board.maxErrors - board.errors) 次"
+                        }
+                        if board.isCompleted {
+                            showAlert = true
+                        }
+                    }
+                } onHint: {
+                    if let s = selected, !board.isGiven(at: s) {
+                        board.hint(index: s)
+                    }
+                } onSolve: {
+                    board.solve()
+                } onErase: {
+                    board.redo()
+                }
+                .padding(.bottom)
+                
+                if board.isLoading {
+                    Text("Loading...")
+                }
+            }
+            .disabled(board.isLoading)
+            .navigationTitle("数独 Sudoku")
+            .alert(isPresented: $showAlert) {
+                Alert(title: Text("完成"), message: Text(message), dismissButton: .default(Text("好")))
+            }
+        }
+        .navigationViewStyle(StackNavigationViewStyle())
+    }
+    
+    private func formatTime(_ seconds: Int) -> String {
+        let m = seconds / 60
+        let s = seconds % 60
+        return String(format: "%02d:%02d", m, s)
+    }
+}
+
+struct SudokuGridView: View {
+    @ObservedObject var board: SudokuBoard
+    @Binding var selected: Int?
+
+    var body: some View {
+        GeometryReader { geo in
+            let size = min(geo.size.width, geo.size.height)
+            let cellSize = size / 9.0
+
+            ZStack {
+                VStack(spacing: 0) {
+                    ForEach(0..<9, id: \.self) { row in
+                        HStack(spacing: 0) {
+                            ForEach(0..<9, id: \.self) { col in
+                                let idx = row * 9 + col
+                                let isSameRow = selected.map { $0 / 9 == row } ?? false
+                                let isSameCol = selected.map { $0 % 9 == col } ?? false
+                                let isSameNumber = selected != nil && board.cells[selected!] != 0 && board.cells[selected!] == board.cells[idx]
+                                
+                                CellView(value: board.cells[idx],
+                                         isGiven: board.given[idx],
+                                         isSelected: selected == idx,
+                                         isHighlighted: isSameRow || isSameCol,
+                                         isSameNumber: isSameNumber,
+                                         pencilMarks: board.pencilMarks[idx])
+                                .frame(width: cellSize, height: cellSize)
+                                .contentShape(Rectangle())
+                                .onTapGesture { selected = idx }
+                            }
+                        }
+                    }
+                }
+                .frame(width: size, height: size)
+                .background(Color(white: 0.98))
+                .cornerRadius(8)
+                .shadow(radius: 2)
+                
+                // draw 10x10 grid lines
+                ForEach(0...9, id: \.self) { i in
+                    Path { path in
+                        let pos = CGFloat(i) * cellSize
+                        path.move(to: CGPoint(x: pos, y: 0))
+                        path.addLine(to: CGPoint(x: pos, y: size))
+                    }
+                    .stroke(Color.black, lineWidth: (i % 3 == 0 ? 2 : 0.5))
+
+                    Path { path in
+                        let pos = CGFloat(i) * cellSize
+                        path.move(to: CGPoint(x: 0, y: pos))
+                        path.addLine(to: CGPoint(x: size, y: pos))
+                    }
+                    .stroke(Color.black, lineWidth: (i % 3 == 0 ? 2 : 0.5))
+                }
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+    }
+}
+
+struct CellView: View {
+    let value: Int
+    let isGiven: Bool
+    let isSelected: Bool
+    let isHighlighted: Bool
+    let isSameNumber: Bool
+    let pencilMarks: [Int]
+
+    var body: some View {
+        ZStack {
+            if isSameNumber {
+                Color.green.opacity(0.3)
+            } else if isSelected {
+                Color.blue.opacity(0.3)
+            } else if isHighlighted {
+                Color.yellow.opacity(0.2)
+            } else {
+                Color.white
+            }
+
+            if value != 0 {
+                Text("\(value)")
+                    .font(.system(size: 20, weight: isGiven ? .bold : .regular))
+                    .foregroundColor(isGiven ? .black : .blue)
+            } else if !pencilMarks.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(0..<3, id: \.self) { row in
+                        HStack(spacing: 0) {
+                            ForEach(0..<3, id: \.self) { col in
+                                let num = row*3+col+1
+                                Text(pencilMarks.contains(num) ? "\(num)" : " ")
+                                    .font(.system(size: 8))
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .border(Color.black.opacity(0.1), width: 0.5)
+    }
+}
+
+struct NumberPadView: View {
+    var onNumber: (Int) -> Void
+    var onHint: () -> Void
+    var onSolve: () -> Void
+    var onErase: () -> Void
+
+    init(onNumber: @escaping (Int) -> Void, onHint: @escaping () -> Void = {}, onSolve: @escaping () -> Void = {}, onErase: @escaping () -> Void = {}) {
+        self.onNumber = onNumber
+        self.onHint = onHint
+        self.onSolve = onSolve
+        self.onErase = onErase
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                ForEach(1...9, id: \.self) { n in
+                    Button(action: { onNumber(n) }) {
+                        Text("\(n)")
+                            .frame(width: 36, height: 36)
+                            .background(RoundedRectangle(cornerRadius: 6).stroke())
+                    }
+                }
+            }
+            HStack(spacing: 12) {
+                Button("擦除") { onErase() }
+                    .padding(.horizontal, 12)
+                Button("提示") { onHint() }
+                Button("解答") { onSolve() }
+            }
+        }
     }
 }
 
