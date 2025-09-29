@@ -43,7 +43,8 @@ class SudokuBoard: ObservableObject {
     @Published var errors: Int = 0
     @Published var pencilMarks: [[Int]]
     @Published var isLoading = false // 0 means empty
-    
+    @Published var selected: Int? = nil
+
     @Published var elapsed: Int = 0
     @Published private var timer: Timer? = nil
 
@@ -79,6 +80,15 @@ class SudokuBoard: ObservableObject {
                 self.pencilMarks = Array(repeating: [], count: 81)
                 self.cells = puzzle
                 self.given = puzzle.map { $0 != 0 }
+                a: for i in 0..<9 {
+                    for j in 0..<9 {
+                        let idx = j * 9 + i
+                        if puzzle[idx] == 0 {
+                            self.selected = idx
+                            break a
+                        }
+                    }
+                }
                 self.startTimer()
             }
         }
@@ -128,8 +138,8 @@ class SudokuBoard: ObservableObject {
         return true
     }
 
-    func hint(index: Int?) {
-        if let idx = index ?? cells.enumerated().first(where: { $0.element == 0 })?.offset {
+    func hint() {
+        if let idx = selected, !isGiven(at: idx) {
             cells[idx] = solution[idx]
         }
     }
@@ -288,8 +298,7 @@ struct Solver {
 
 struct ContentView: View {
     @StateObject var board: SudokuBoard
-    @State private var selected: Int? = nil
-    @State private var difficulty: Difficulty = .easy
+    @AppStorage("difficulty") private var difficulty: Difficulty = .easy
     @State private var showAlert = false
     @State private var message = ""
     @State private var pencilMode: Bool = false
@@ -316,13 +325,12 @@ struct ContentView: View {
                     
                     Button("新游戏") {
                         board.newGame(difficulty: difficulty)
-                        selected = nil
                     }
                     .padding(.leading, 8)
                 }
                 .padding(.horizontal)
 
-                SudokuGridView(board: board, selected: $selected)
+                SudokuGridView(board: board, selected: $board.selected)
                     .frame(maxWidth: 450)
                     .padding(.horizontal, 16)
                
@@ -346,19 +354,18 @@ struct ContentView: View {
                 }
                 
                 NumberPadView { n in
-                    if let s = selected, !board.isGiven(at: s) {
+                    if let s = board.selected, !board.isGiven(at: s) {
                         let ok = board.place(number: n, at: s, pencil: pencilMode)
                         if !ok && !pencilMode {
                             message = "错误！还可以错 \(board.maxErrors - board.errors) 次"
                         }
                         if board.isCompleted {
+                            message = "恭喜完成！！！"
                             showAlert = true
                         }
                     }
                 } onHint: {
-                    if let s = selected, !board.isGiven(at: s) {
-                        board.hint(index: s)
-                    }
+                    board.hint()
                 } onSolve: {
                     board.solve()
                 } onErase: {
@@ -373,7 +380,9 @@ struct ContentView: View {
             .disabled(board.isLoading)
             .navigationTitle("数独 Sudoku")
             .alert(isPresented: $showAlert) {
-                Alert(title: Text("完成"), message: Text(message), dismissButton: .default(Text("好")))
+                Alert(title: Text("完成"), message: Text(message), dismissButton: .default(Text("好"), action: {
+                    board.newGame(difficulty: difficulty)
+                }))
             }
         }
         .navigationViewStyle(StackNavigationViewStyle())
