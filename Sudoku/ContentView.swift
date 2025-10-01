@@ -9,10 +9,10 @@ import SwiftUI
 
 // Difficulty levels
 enum Difficulty: String, CaseIterable, Identifiable {
-    case easy = "简单"
-    case medium = "中等"
-    case hard = "困难"
-    case expert = "专家"
+    case easy // = "简单"
+    case medium // = "中等"
+    case hard // = "困难"
+    case expert // = "专家"
 
     var id: String { rawValue }
 
@@ -41,6 +41,7 @@ class SudokuBoard: ObservableObject {
     @Published var cells: [Int] // 0 means empty
     @Published var given: [Bool]
     @Published var errors: Int = 0
+    @Published var hints: Int = 1
     @Published var pencilMarks: [[Int]]
     @Published var isLoading = false // 0 means empty
     @Published var selected: Int? = nil
@@ -77,6 +78,7 @@ class SudokuBoard: ObservableObject {
             DispatchQueue.main.async {
                 self.isLoading = false
                 self.errors = 0
+                self.hints = 1
                 self.pencilMarks = Array(repeating: [], count: 81)
                 self.cells = puzzle
                 self.given = puzzle.map { $0 != 0 }
@@ -125,6 +127,12 @@ class SudokuBoard: ObservableObject {
     var isCompleted: Bool { cells == solution }
 
     func isGiven(at index: Int) -> Bool { given[index] }
+    var uncompletedCell: Bool {
+        if let idx = selected, !isGiven(at: idx), cells[idx] == 0 {
+            return true
+        }
+        return false
+    }
 
     func set(value: Int?, at index: Int) {
         guard !isGiven(at: index) else { return }
@@ -148,6 +156,12 @@ class SudokuBoard: ObservableObject {
         cells = solution
     }
     
+    func erase() {
+        if let idx = selected, !isGiven(at: idx) {
+            pencilMarks[idx] = []
+        }
+    }
+    
     func redo() {
         stopTimer()
         given.enumerated().forEach {
@@ -156,6 +170,8 @@ class SudokuBoard: ObservableObject {
             }
         }
         pencilMarks = Array(repeating: [], count: 81)
+        errors = 0
+        hints = 1
         startTimer()
     }
     
@@ -300,8 +316,10 @@ struct ContentView: View {
     @StateObject var board: SudokuBoard
     @AppStorage("difficulty") private var difficulty: Difficulty = .easy
     @State private var showAlert = false
+    @State private var showSheet = false
     @State private var message = ""
     @State private var pencilMode: Bool = false
+    @State private var width: CGFloat = .infinity
     
     init() {
         let difficulty: Difficulty = .easy
@@ -312,52 +330,106 @@ struct ContentView: View {
     var body: some View {
         NavigationView {
             VStack(spacing: 12) {
-                HStack {
-                    Picker("难度", selection: $difficulty) {
-                        ForEach(Difficulty.allCases) { d in
-                            Text(d.rawValue).tag(d)
-                        }
-                    }
-                    .pickerStyle(SegmentedPickerStyle())
-                    .onChange(of: difficulty) { newDiff in
-                        board.newGame(difficulty: difficulty)
-                    }
+                HStack(alignment: .firstTextBaseline) {
+//                    Picker("difficulty", selection: $difficulty) {
+//                        ForEach(Difficulty.allCases) { d in
+//                            Text(d.rawValue).tag(d)
+//                        }
+//                    }
+//                    .pickerStyle(SegmentedPickerStyle())
+//                    .onChange(of: difficulty) { old, newDiff in
+//                        board.newGame(difficulty: difficulty)
+//                    }
+                    Text("\(difficulty.rawValue.capitalized)")
+                        .font(.system(size: designFontSize(25)))
+                        .bold()
+                        .foregroundColor(.black)
+
+                    Spacer()
                     
-                    Button("新游戏") {
-                        board.newGame(difficulty: difficulty)
+                    Button("New Game") {
+                        showSheet = true
+//                        board.newGame(difficulty: difficulty)
                     }
+                    .font(.system(size: designFontSize(16)))
                     .padding(.leading, 8)
                 }
-                .padding(.horizontal)
+                .padding()
 
                 SudokuGridView(board: board, selected: $board.selected)
-                    .frame(maxWidth: 450)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal)
+                    .background(
+                        GeometryReader { geo in
+                            Color.clear.onAppear {
+                                width = geo.size.width
+                            }
+                        }
+                    )
                
                 HStack {
-                    Text("时间: \(formatTime(board.elapsed))")
-                        .font(.headline)
+                    Text("\(formatTime(board.elapsed))")
+                        .font(.system(size: designFontSize(20), weight: .bold))
                         .padding()
                     
                     Spacer()
 
                     if board.isFailed {
-                        Text("本轮失败")
+                        Text("This round failed.")
+                            .font(.system(size: designFontSize(20)))
+                            .foregroundColor(.gray)
                     } else {
-                        Text("还可错\(board.maxErrors - board.errors)次")
+                        HStack(spacing: 2) {
+                            Image(systemName: "xmark.circle")
+                            Text("\(board.maxErrors - board.errors)")
+                                .font(.system(size: designFontSize(20)))
+                            
+                        }
+                        .font(.system(size: designFontSize(20)))
+                        .foregroundColor(board.errors > 0 ? .red : .gray)
                     }
+                    
+                    Button(action: {
+                        // 触发提示逻辑
+                        if board.uncompletedCell, board.hints > 0 {
+                            board.hints -= 1
+                            board.hint()
+                        }
+                    }) {
+                        ZStack(alignment: .topTrailing) {
+                            Image(systemName: "lightbulb.fill")
+                                .font(.title)
+                                .foregroundColor(board.hints > 0 ? .yellow : .gray)
 
-                    Spacer()
+                            if board.hints > 0 {
+                                Text("\(board.hints)")
+                                    .font(.caption2)
+                                    .foregroundColor(.white)
+                                    .padding(5)
+                                    .background(Circle().fill(Color.red))
+                                    .overlay(
+                                        Circle().stroke(Color.white, lineWidth: 2) // 白色边框
+                                    )
+                                    .offset(x: 8, y: -8) // 角标位置
+                            }
+                        }
+                    }
+                    .padding(.horizontal)
 
-                    Toggle("草稿模式", isOn: $pencilMode)
-                        .padding()
+                    Button(action: {
+                        pencilMode.toggle()
+                    }) {
+                        Image(systemName: "pencil")
+                            .font(.title2)
+                            .foregroundColor(pencilMode ? .blue : .gray) // 选中状态高亮
+                    }
+                    .padding()
                 }
                 
                 NumberPadView { n in
                     if let s = board.selected, !board.isGiven(at: s) {
                         let ok = board.place(number: n, at: s, pencil: pencilMode)
                         if !ok && !pencilMode {
-                            message = "错误！还可以错 \(board.maxErrors - board.errors) 次"
+//                            message = "错误！还可以错 \(board.maxErrors - board.errors) 次"
                         }
                         if board.isCompleted {
                             message = "恭喜完成！！！"
@@ -365,24 +437,44 @@ struct ContentView: View {
                         }
                     }
                 } onHint: {
-                    board.hint()
+                    if board.uncompletedCell {
+                        board.hint()
+                    }
                 } onSolve: {
                     board.solve()
                 } onErase: {
-                    board.redo()
+                    board.erase()
                 }
-                .padding(.bottom)
+                .padding(.horizontal)
+                .padding([.horizontal, .bottom])
                 
                 if board.isLoading {
                     Text("Loading...")
                 }
             }
+            .frame(width: width)
             .disabled(board.isLoading)
-            .navigationTitle("数独 Sudoku")
+            .navigationTitle("SudokuSSS")
             .alert(isPresented: $showAlert) {
-                Alert(title: Text("完成"), message: Text(message), dismissButton: .default(Text("好"), action: {
+                Alert(title: Text("完成"), message: Text(message), dismissButton: .default(Text("OK"), action: {
                     board.newGame(difficulty: difficulty)
                 }))
+            }
+            .actionSheet(isPresented: $showSheet) {
+                ActionSheet(title: Text("Your current game progress will be lost."),
+                            buttons:
+                                Difficulty.allCases.map({ item in
+                    .default(Text("\(item.rawValue.capitalized)")) {
+                        difficulty = item
+                        board.newGame(difficulty: item)
+                    }
+                }) +
+                                [
+                                .default(Text("Restart this round")) {
+                                    board.redo()
+                                },
+                                .cancel()
+                            ])
             }
         }
         .navigationViewStyle(StackNavigationViewStyle())
@@ -476,7 +568,7 @@ struct CellView: View {
 
             if value != 0 {
                 Text("\(value)")
-                    .font(.system(size: 20, weight: isGiven ? .bold : .regular))
+                    .font(.system(size: designFontSize(20), weight: isGiven ? .bold : .regular))
                     .foregroundColor(isGiven ? .black : .blue)
             } else if !pencilMarks.isEmpty {
                 VStack(spacing: 0) {
@@ -485,7 +577,7 @@ struct CellView: View {
                             ForEach(0..<3, id: \.self) { col in
                                 let num = row*3+col+1
                                 Text(pencilMarks.contains(num) ? "\(num)" : " ")
-                                    .font(.system(size: 8))
+                                    .font(.system(size: designFontSize(8)))
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                             }
                         }
@@ -502,6 +594,7 @@ struct NumberPadView: View {
     var onHint: () -> Void
     var onSolve: () -> Void
     var onErase: () -> Void
+    @State var width: CGFloat = 50
 
     init(onNumber: @escaping (Int) -> Void, onHint: @escaping () -> Void = {}, onSolve: @escaping () -> Void = {}, onErase: @escaping () -> Void = {}) {
         self.onNumber = onNumber
@@ -514,19 +607,30 @@ struct NumberPadView: View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
                 ForEach(1...9, id: \.self) { n in
-                    Button(action: { onNumber(n) }) {
-                        Text("\(n)")
-                            .frame(width: 36, height: 36)
-                            .background(RoundedRectangle(cornerRadius: 6).stroke())
+                    GeometryReader { geo in
+                        Button(action: { onNumber(n) }) {
+                            Text("\(n)")
+                                .font(.system(size: geo.size.width * 0.5, weight: .bold))
+                                .frame(width: geo.size.width, height: geo.size.width) // 宽高相等
+                                .background(RoundedRectangle(cornerRadius: 6).stroke())
+                                .background(
+                                    GeometryReader { geo in
+                                        Color.clear.onAppear {
+                                            width = geo.size.width
+                                        }
+                                    }
+                                )
+                        }
                     }
+                    .frame(height: width)
                 }
             }
-            HStack(spacing: 12) {
-                Button("擦除") { onErase() }
-                    .padding(.horizontal, 12)
-                Button("提示") { onHint() }
-                Button("解答") { onSolve() }
-            }
+
+//            HStack(spacing: 12) {
+//                Button("擦除") { onErase() }
+//                Button("提示") { onHint() }
+//                Button("解答") { onSolve() }
+//            }
         }
     }
 }
