@@ -329,152 +329,155 @@ struct ContentView: View {
 
     var body: some View {
         NavigationView {
-            VStack(spacing: 12) {
-                HStack(alignment: .firstTextBaseline) {
-//                    Picker("difficulty", selection: $difficulty) {
-//                        ForEach(Difficulty.allCases) { d in
-//                            Text(d.rawValue).tag(d)
-//                        }
-//                    }
-//                    .pickerStyle(SegmentedPickerStyle())
-//                    .onChange(of: difficulty) { old, newDiff in
-//                        board.newGame(difficulty: difficulty)
-//                    }
-                    Text("\(difficulty.rawValue.capitalized)")
-                        .font(.system(size: designFontSize(25)))
-                        .bold()
-                        .foregroundColor(.black)
-
-                    Spacer()
-                    
-                    Button("New Game") {
-                        showSheet = true
-//                        board.newGame(difficulty: difficulty)
-                    }
-                    .font(.system(size: designFontSize(16)))
-                    .padding(.leading, 8)
-                }
-                .padding()
-
-                SudokuGridView(board: board, selected: $board.selected)
-                    .padding(.horizontal)
-                    .background(
-                        GeometryReader { geo in
-                            Color.clear.onAppear {
-                                width = geo.size.width
-                            }
+            ZStack {
+                VStack(spacing: 12) {
+                    HStack(alignment: .firstTextBaseline) {
+                        //                    Picker("difficulty", selection: $difficulty) {
+                        //                        ForEach(Difficulty.allCases) { d in
+                        //                            Text(d.rawValue).tag(d)
+                        //                        }
+                        //                    }
+                        //                    .pickerStyle(SegmentedPickerStyle())
+                        //                    .onChange(of: difficulty) { old, newDiff in
+                        //                        board.newGame(difficulty: difficulty)
+                        //                    }
+                        Text("\(difficulty.rawValue.capitalized)")
+                            .font(.system(size: designFontSize(25)))
+                            .bold()
+                            .foregroundColor(.black)
+                        
+                        Spacer()
+                        
+                        Button("New Game") {
+                            showSheet = true
+                            //                        board.newGame(difficulty: difficulty)
                         }
-                    )
-               
-                HStack {
-                    Text("\(formatTime(board.elapsed))")
-                        .font(.system(size: designFontSize(20), weight: .bold))
-                        .padding()
-                    
-                    Spacer()
-
-                    if board.isFailed {
-                        Text("This round failed.")
-                            .font(.system(size: designFontSize(20)))
-                            .foregroundColor(.gray)
-                    } else {
-                        HStack(spacing: 2) {
-                            Image(systemName: "xmark.circle")
-                            Text("\(board.maxErrors - board.errors)")
-                                .font(.system(size: designFontSize(20)))
-                            
+                        .font(.system(size: designFontSize(16)))
+                        .padding(.leading, 8)
+                        .actionSheet(isPresented: $showSheet) {
+                            ActionSheet(title: Text("Your current game progress will be lost."),
+                                        buttons:
+                                            Difficulty.allCases.map({ item in
+                                    .default(Text("\(item.rawValue.capitalized)")) {
+                                        difficulty = item
+                                        board.newGame(difficulty: item)
+                                    }
+                            }) +
+                                        [
+                                            .default(Text("Restart this round")) {
+                                                board.redo()
+                                            },
+                                            .cancel()
+                                        ])
                         }
-                        .font(.system(size: designFontSize(20)))
-                        .foregroundColor(board.errors > 0 ? .red : .gray)
-                    }
-                    
-                    Button(action: {
-                        // 触发提示逻辑
-                        if board.uncompletedCell, board.hints > 0 {
-                            board.hints -= 1
-                            board.hint()
-                        }
-                    }) {
-                        ZStack(alignment: .topTrailing) {
-                            Image(systemName: "lightbulb.fill")
-                                .font(.title)
-                                .foregroundColor(board.hints > 0 ? .yellow : .gray)
-
-                            if board.hints > 0 {
-                                Text("\(board.hints)")
-                                    .font(.caption2)
-                                    .foregroundColor(.white)
-                                    .padding(5)
-                                    .background(Circle().fill(Color.red))
-                                    .overlay(
-                                        Circle().stroke(Color.white, lineWidth: 2) // 白色边框
-                                    )
-                                    .offset(x: 8, y: -8) // 角标位置
-                            }
-                        }
-                    }
-                    .padding(.horizontal)
-
-                    Button(action: {
-                        pencilMode.toggle()
-                    }) {
-                        Image(systemName: "pencil")
-                            .font(.title2)
-                            .foregroundColor(pencilMode ? .blue : .gray) // 选中状态高亮
                     }
                     .padding()
-                }
-                
-                NumberPadView { n in
-                    if let s = board.selected, !board.isGiven(at: s) {
-                        let ok = board.place(number: n, at: s, pencil: pencilMode)
-                        if !ok && !pencilMode {
-//                            message = "错误！还可以错 \(board.maxErrors - board.errors) 次"
+                    
+                    SudokuGridView(board: board, selected: $board.selected)
+                        .padding(.horizontal)
+                        .background(
+                            GeometryReader { geo in
+                                Color.clear.onAppear {
+                                    width = geo.size.width
+                                }
+                            }
+                        )
+                    
+                    HStack {
+                        Text("\(formatTime(board.elapsed))")
+                            .font(.system(size: designFontSize(20), weight: .bold))
+                            .padding()
+                        
+                        Spacer()
+                        
+                        if board.isFailed {
+                            Text("This round failed.")
+                                .font(.system(size: designFontSize(20)))
+                                .foregroundColor(.gray)
+                        } else {
+                            HStack(spacing: 2) {
+                                Image(systemName: "xmark.circle")
+                                Text("\(board.maxErrors - board.errors)")
+                                    .font(.system(size: designFontSize(20)))
+                                
+                            }
+                            .font(.system(size: designFontSize(20)))
+                            .foregroundColor(board.errors > 0 ? .red : .gray)
                         }
-                        if board.isCompleted {
-                            message = "恭喜完成！！！"
-                            showAlert = true
+                        
+                        Button(action: {
+                            // 触发提示逻辑
+                            if board.uncompletedCell, board.hints > 0 {
+                                board.hints -= 1
+                                board.hint()
+                            }
+                        }) {
+                            ZStack(alignment: .topTrailing) {
+                                Image(systemName: "lightbulb.fill")
+                                    .font(.title)
+                                    .foregroundColor(board.hints > 0 ? .yellow : .gray)
+                                
+                                if board.hints > 0 {
+                                    Text("\(board.hints)")
+                                        .font(.caption2)
+                                        .foregroundColor(.white)
+                                        .padding(5)
+                                        .background(Circle().fill(Color.red))
+                                        .overlay(
+                                            Circle().stroke(Color.white, lineWidth: 2) // 白色边框
+                                        )
+                                        .offset(x: 8, y: -8) // 角标位置
+                                }
+                            }
                         }
+                        .padding(.horizontal)
+                        
+                        Button(action: {
+                            pencilMode.toggle()
+                        }) {
+                            Image(systemName: "pencil")
+                                .font(.title2)
+                                .foregroundColor(pencilMode ? .blue : .gray) // 选中状态高亮
+                        }
+                        .padding()
                     }
-                } onHint: {
-                    if board.uncompletedCell {
-                        board.hint()
+                    
+                    NumberPadView { n in
+                        if let s = board.selected, !board.isGiven(at: s) {
+                            let ok = board.place(number: n, at: s, pencil: pencilMode)
+                            if !ok && !pencilMode {
+                                //                            message = "错误！还可以错 \(board.maxErrors - board.errors) 次"
+                            }
+                            if board.isCompleted {
+                                message = "恭喜完成！！！"
+                                showAlert = true
+                            }
+                        }
+                    } onHint: {
+                        if board.uncompletedCell {
+                            board.hint()
+                        }
+                    } onSolve: {
+                        board.solve()
+                    } onErase: {
+                        board.erase()
                     }
-                } onSolve: {
-                    board.solve()
-                } onErase: {
-                    board.erase()
+                    .padding(.horizontal)
+                    .padding([.horizontal, .bottom])
                 }
-                .padding(.horizontal)
-                .padding([.horizontal, .bottom])
-                
+                .frame(width: width)
+                .disabled(board.isLoading)
+                .navigationTitle("SudokuSSS")
+                .alert(isPresented: $showAlert) {
+                    Alert(title: Text("完成"), message: Text(message), dismissButton: .default(Text("OK"), action: {
+                        board.newGame(difficulty: difficulty)
+                    }))
+                }
                 if board.isLoading {
+                    Color(.lightGray).opacity(0.3)
                     Text("Loading...")
+                        .padding(.bottom)
                 }
-            }
-            .frame(width: width)
-            .disabled(board.isLoading)
-            .navigationTitle("SudokuSSS")
-            .alert(isPresented: $showAlert) {
-                Alert(title: Text("完成"), message: Text(message), dismissButton: .default(Text("OK"), action: {
-                    board.newGame(difficulty: difficulty)
-                }))
-            }
-            .actionSheet(isPresented: $showSheet) {
-                ActionSheet(title: Text("Your current game progress will be lost."),
-                            buttons:
-                                Difficulty.allCases.map({ item in
-                    .default(Text("\(item.rawValue.capitalized)")) {
-                        difficulty = item
-                        board.newGame(difficulty: item)
-                    }
-                }) +
-                                [
-                                .default(Text("Restart this round")) {
-                                    board.redo()
-                                },
-                                .cancel()
-                            ])
             }
         }
         .navigationViewStyle(StackNavigationViewStyle())
