@@ -313,7 +313,7 @@ struct Solver {
 // MARK: - SwiftUI Views
 
 struct ContentView: View {
-    @StateObject var board: SudokuBoard
+    @StateObject var board: SudokuBoard = SudokuBoard(difficulty: .easy)
     @AppStorage("difficulty") private var difficulty: Difficulty = .easy
     @State private var showAlert = false
     @State private var showSheet = false
@@ -321,12 +321,6 @@ struct ContentView: View {
     @State private var pencilMode: Bool = false
     @State private var width: CGFloat = .infinity
     
-    init() {
-        let difficulty: Difficulty = .easy
-        self.difficulty = difficulty
-        _board = StateObject(wrappedValue: SudokuBoard(difficulty: difficulty))
-    }
-
     var body: some View {
         NavigationView {
             ZStack {
@@ -481,6 +475,9 @@ struct ContentView: View {
             }
         }
         .navigationViewStyle(StackNavigationViewStyle())
+        .onAppear {
+            board.newGame(difficulty: difficulty)
+        }
     }
     
     private func formatTime(_ seconds: Int) -> String {
