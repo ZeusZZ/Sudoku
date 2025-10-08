@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		FFC3FE6B270B543389840827 /* Pods_Sudoku.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DEA28C46208DE697D0D7AB26 /* Pods_Sudoku.framework */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		1822018F2E8A7D50004B7803 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -24,14 +28,30 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		01CC7184634F98610DE728CE /* Pods-Sudoku.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Sudoku.release.xcconfig"; path = "Target Support Files/Pods-Sudoku/Pods-Sudoku.release.xcconfig"; sourceTree = "<group>"; };
 		182201812E8A7D4E004B7803 /* Sudoku.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sudoku.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1822018E2E8A7D50004B7803 /* SudokuTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SudokuTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		182201982E8A7D50004B7803 /* SudokuUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SudokuUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		737BE32A4EBD870855061438 /* Pods-Sudoku.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Sudoku.debug.xcconfig"; path = "Target Support Files/Pods-Sudoku/Pods-Sudoku.debug.xcconfig"; sourceTree = "<group>"; };
+		DEA28C46208DE697D0D7AB26 /* Pods_Sudoku.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Sudoku.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		182201B02E9558E9004B7803 /* Exceptions for "Sudoku" folder in "Sudoku" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 182201802E8A7D4E004B7803 /* Sudoku */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		182201832E8A7D4E004B7803 /* Sudoku */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				182201B02E9558E9004B7803 /* Exceptions for "Sudoku" folder in "Sudoku" target */,
+			);
 			path = Sudoku;
 			sourceTree = "<group>";
 		};
@@ -52,6 +72,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FFC3FE6B270B543389840827 /* Pods_Sudoku.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -72,6 +93,15 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		0E223F9FE3B88820342EE47F /* Pods */ = {
+			isa = PBXGroup;
+			children = (
+				737BE32A4EBD870855061438 /* Pods-Sudoku.debug.xcconfig */,
+				01CC7184634F98610DE728CE /* Pods-Sudoku.release.xcconfig */,
+			);
+			path = Pods;
+			sourceTree = "<group>";
+		};
 		182201782E8A7D4E004B7803 = {
 			isa = PBXGroup;
 			children = (
@@ -79,6 +109,8 @@
 				182201912E8A7D50004B7803 /* SudokuTests */,
 				1822019B2E8A7D50004B7803 /* SudokuUITests */,
 				182201822E8A7D4E004B7803 /* Products */,
+				0E223F9FE3B88820342EE47F /* Pods */,
+				CE8DFF2D991EFF81F6FFCC88 /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
@@ -92,6 +124,14 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		CE8DFF2D991EFF81F6FFCC88 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				DEA28C46208DE697D0D7AB26 /* Pods_Sudoku.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -99,9 +139,11 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 182201A22E8A7D50004B7803 /* Build configuration list for PBXNativeTarget "Sudoku" */;
 			buildPhases = (
+				AA3CE134B99108867C816D99 /* [CP] Check Pods Manifest.lock */,
 				1822017D2E8A7D4E004B7803 /* Sources */,
 				1822017E2E8A7D4E004B7803 /* Frameworks */,
 				1822017F2E8A7D4E004B7803 /* Resources */,
+				8ED6B647F8D5406FA1FA6003 /* [CP] Copy Pods Resources */,
 			);
 			buildRules = (
 			);
@@ -111,8 +153,6 @@
 				182201832E8A7D4E004B7803 /* Sudoku */,
 			);
 			name = Sudoku;
-			packageProductDependencies = (
-			);
 			productName = Sudoku;
 			productReference = 182201812E8A7D4E004B7803 /* Sudoku.app */;
 			productType = "com.apple.product-type.application";
@@ -134,8 +174,6 @@
 				182201912E8A7D50004B7803 /* SudokuTests */,
 			);
 			name = SudokuTests;
-			packageProductDependencies = (
-			);
 			productName = SudokuTests;
 			productReference = 1822018E2E8A7D50004B7803 /* SudokuTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -157,8 +195,6 @@
 				1822019B2E8A7D50004B7803 /* SudokuUITests */,
 			);
 			name = SudokuUITests;
-			packageProductDependencies = (
-			);
 			productName = SudokuUITests;
 			productReference = 182201982E8A7D50004B7803 /* SudokuUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
@@ -230,6 +266,52 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		8ED6B647F8D5406FA1FA6003 /* [CP] Copy Pods Resources */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-Sudoku/Pods-Sudoku-resources-${CONFIGURATION}-input-files.xcfilelist",
+			);
+			inputPaths = (
+			);
+			name = "[CP] Copy Pods Resources";
+			outputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-Sudoku/Pods-Sudoku-resources-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Sudoku/Pods-Sudoku-resources.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+		AA3CE134B99108867C816D99 /* [CP] Check Pods Manifest.lock */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
+				"${PODS_ROOT}/Manifest.lock",
+			);
+			name = "[CP] Check Pods Manifest.lock";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Pods-Sudoku-checkManifestLockResult.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		1822017D2E8A7D4E004B7803 /* Sources */ = {
@@ -390,6 +472,7 @@
 		};
 		182201A32E8A7D50004B7803 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 737BE32A4EBD870855061438 /* Pods-Sudoku.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -397,7 +480,9 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = L4F2V6A35G;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Sudoku/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = SudokuSSS;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -420,6 +505,7 @@
 		};
 		182201A42E8A7D50004B7803 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 01CC7184634F98610DE728CE /* Pods-Sudoku.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -427,7 +513,9 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = L4F2V6A35G;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Sudoku/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = SudokuSSS;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

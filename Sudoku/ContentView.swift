@@ -112,7 +112,9 @@ class SudokuBoard: ObservableObject {
                     stopTimer()
                 }
             }
-            if solution[index] == number {
+            if cells[index] != 0 {
+                return true
+            } else if solution[index] == number {
                 cells[index] = number
                 pencilMarks[index] = []
                 return true
@@ -320,7 +322,12 @@ struct ContentView: View {
     @State private var message = ""
     @State private var pencilMode: Bool = false
     @State private var width: CGFloat = .infinity
-    
+
+    @State private var isMenuItemDisabled = true
+    @State private var isPrivacyOptionsButtonDisabled = true
+
+    private let interstitialViewModel = InterstitialViewModel()
+
     var body: some View {
         NavigationView {
             ZStack {
@@ -440,10 +447,10 @@ struct ContentView: View {
                         if let s = board.selected, !board.isGiven(at: s) {
                             let ok = board.place(number: n, at: s, pencil: pencilMode)
                             if !ok && !pencilMode {
-                                //                            message = "错误！还可以错 \(board.maxErrors - board.errors) 次"
+//                            message = "错误！还可以错 \(board.maxErrors - board.errors) 次"
                             }
                             if board.isCompleted {
-                                message = "恭喜完成！！！"
+                                message = "Congratulations!!!"
                                 showAlert = true
                             }
                         }
@@ -463,8 +470,12 @@ struct ContentView: View {
                 .disabled(board.isLoading)
                 .navigationTitle("SudokuSSS")
                 .alert(isPresented: $showAlert) {
-                    Alert(title: Text("完成"), message: Text(message), dismissButton: .default(Text("OK"), action: {
+                    Alert(title: Text("Completed"), message: Text(message), dismissButton: .default(Text("OK"), action: {
+                        interstitialViewModel.showAd()
                         board.newGame(difficulty: difficulty)
+                        Task {
+                            await interstitialViewModel.loadAd()
+                        }
                     }))
                 }
                 if board.isLoading {
@@ -477,6 +488,26 @@ struct ContentView: View {
         .navigationViewStyle(StackNavigationViewStyle())
         .onAppear {
             board.newGame(difficulty: difficulty)
+            GoogleMobileAdsConsentManager.shared.gatherConsent { consentError in
+              if let consentError {
+                // Consent gathering failed.
+                print("Error: \(consentError.localizedDescription)")
+              }
+
+              // Check if you can request ads in `startGoogleMobileAdsSDK` before initializing the
+              // Google Mobile Ads SDK.
+              GoogleMobileAdsConsentManager.shared.startGoogleMobileAdsSDK()
+              // Update the state of the menu items and privacy options button.
+              isMenuItemDisabled = !GoogleMobileAdsConsentManager.shared.canRequestAds
+              isPrivacyOptionsButtonDisabled = !GoogleMobileAdsConsentManager.shared
+                .isPrivacyOptionsRequired
+            }
+
+            // This sample attempts to load ads using consent obtained in the previous session.
+            GoogleMobileAdsConsentManager.shared.startGoogleMobileAdsSDK()
+            Task {
+              await interstitialViewModel.loadAd()
+            }
         }
     }
     
