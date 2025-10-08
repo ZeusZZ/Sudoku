@@ -117,6 +117,13 @@ class SudokuBoard: ObservableObject {
             } else if solution[index] == number {
                 cells[index] = number
                 pencilMarks[index] = []
+                if cells.count(where: { $0 == number }) == 9 {
+                    for item in pencilMarks.enumerated() {
+                        if let i = item.element.firstIndex(where: { $0 == number }) {
+                            pencilMarks[item.offset].remove(at: i)
+                        }
+                    }
+                }
                 return true
             } else {
                 errors += 1
@@ -462,6 +469,8 @@ struct ContentView: View {
                         board.solve()
                     } onErase: {
                         board.erase()
+                    } disabled: { n in
+                        board.cells.count(where: { $0 == n }) == 9
                     }
                     .padding(.horizontal)
                     .padding([.horizontal, .bottom])
@@ -625,13 +634,19 @@ struct NumberPadView: View {
     var onHint: () -> Void
     var onSolve: () -> Void
     var onErase: () -> Void
+    var disabled: (Int) -> Bool
     @State var width: CGFloat = 50
 
-    init(onNumber: @escaping (Int) -> Void, onHint: @escaping () -> Void = {}, onSolve: @escaping () -> Void = {}, onErase: @escaping () -> Void = {}) {
+    init(onNumber: @escaping (Int) -> Void,
+         onHint: @escaping () -> Void = {},
+         onSolve: @escaping () -> Void = {},
+         onErase: @escaping () -> Void = {},
+         disabled: @escaping (Int) -> Bool = { _ in false }) {
         self.onNumber = onNumber
         self.onHint = onHint
         self.onSolve = onSolve
         self.onErase = onErase
+        self.disabled = disabled
     }
 
     var body: some View {
@@ -651,7 +666,7 @@ struct NumberPadView: View {
                                         }
                                     }
                                 )
-                        }
+                        }.disabled(disabled(n))
                     }
                     .frame(height: width)
                 }
