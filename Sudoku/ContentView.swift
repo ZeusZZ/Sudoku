@@ -352,7 +352,6 @@ struct ContentView: View {
                         Text("\(difficulty.rawValue.capitalized)")
                             .font(.system(size: designFontSize(25)))
                             .bold()
-                            .foregroundColor(.black)
                         
                         Spacer()
                         
@@ -444,7 +443,7 @@ struct ContentView: View {
                             pencilMode.toggle()
                         }) {
                             Image(systemName: "pencil")
-                                .font(.title2)
+                                .font(.title)
                                 .foregroundColor(pencilMode ? .blue : .gray) // 选中状态高亮
                         }
                         .padding()
@@ -560,7 +559,6 @@ struct SudokuGridView: View {
                     }
                 }
                 .frame(width: size, height: size)
-                .background(Color(white: 0.98))
                 .cornerRadius(8)
                 .shadow(radius: 2)
                 
@@ -571,14 +569,14 @@ struct SudokuGridView: View {
                         path.move(to: CGPoint(x: pos, y: 0))
                         path.addLine(to: CGPoint(x: pos, y: size))
                     }
-                    .stroke(Color.black, lineWidth: (i % 3 == 0 ? 2 : 0.5))
+                    .stroke(Color(.label), lineWidth: (i % 3 == 0 ? 2 : 0.5))
 
                     Path { path in
                         let pos = CGFloat(i) * cellSize
                         path.move(to: CGPoint(x: 0, y: pos))
                         path.addLine(to: CGPoint(x: size, y: pos))
                     }
-                    .stroke(Color.black, lineWidth: (i % 3 == 0 ? 2 : 0.5))
+                    .stroke(Color(.label), lineWidth: (i % 3 == 0 ? 2 : 0.5))
                 }
             }
         }
@@ -603,13 +601,13 @@ struct CellView: View {
             } else if isHighlighted {
                 Color.yellow.opacity(0.2)
             } else {
-                Color.white
+                Color(.systemBackground)
             }
 
             if value != 0 {
                 Text("\(value)")
                     .font(.system(size: designFontSize(20), weight: isGiven ? .bold : .regular))
-                    .foregroundColor(isGiven ? .black : .blue)
+                    .foregroundColor(isGiven ? Color(.label) : .blue)
             } else if !pencilMarks.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(0..<3, id: \.self) { row in
