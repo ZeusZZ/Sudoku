@@ -629,13 +629,14 @@ struct SudokuGridView: View {
                                 let isSameRow = selected.map { $0 / 9 == row } ?? false
                                 let isSameCol = selected.map { $0 % 9 == col } ?? false
                                 let isSameNumber = selected != nil && board.cells[selected!] != 0 && board.cells[selected!] == board.cells[idx]
-                                
+                                let number = selected != nil ? board.cells[selected!] : 0
                                 CellView(value: board.cells[idx],
                                          isGiven: board.given[idx],
                                          isSelected: selected == idx,
                                          isHighlighted: isSameRow || isSameCol,
                                          isSameNumber: isSameNumber,
-                                         pencilMarks: board.pencilMarks[idx])
+                                         pencilMarks: board.pencilMarks[idx],
+                                         number: number)
                                 .frame(width: cellSize, height: cellSize)
                                 .contentShape(Rectangle())
                                 .onTapGesture { selected = idx }
@@ -676,6 +677,7 @@ struct CellView: View {
     let isHighlighted: Bool
     let isSameNumber: Bool
     let pencilMarks: [Int]
+    let number: Int
 
     var body: some View {
         ZStack {
@@ -699,9 +701,18 @@ struct CellView: View {
                         HStack(spacing: 0) {
                             ForEach(0..<3, id: \.self) { col in
                                 let num = row*3+col+1
-                                Text(pencilMarks.contains(num) ? "\(num)" : " ")
-                                    .font(.system(size: designFontSize(8)))
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                let contain = pencilMarks.contains(num)
+                                ZStack {
+                                    if contain && num == number {
+                                        Color(.systemBackground)
+                                        Color.green.opacity(0.3)
+                                    }
+                                    Text(contain ? "\(num)" : " ")
+                                        .font(.system(size: designFontSize(8)))
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                                }
+                                .cornerRadius(2)
+                                .padding(1)
                             }
                         }
                     }
