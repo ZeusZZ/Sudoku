@@ -9,7 +9,6 @@ import Foundation
 import GameKit
 import SwiftUI
 
-@MainActor
 class GameCenterManager: NSObject, ObservableObject {
     static let shared = GameCenterManager()
     @Published var isAuthenticated = false
@@ -27,7 +26,9 @@ class GameCenterManager: NSObject, ObservableObject {
                 guard let rootVC = UIApplication.shared.connectedScenes
                     .compactMap({ ($0 as? UIWindowScene)?.keyWindow })
                     .first?.rootViewController else { return }
-                rootVC.present(vc, animated: true)
+                DispatchQueue.main.async {
+                    rootVC.present(vc, animated: true)
+                }
             } else if GKLocalPlayer.local.isAuthenticated {
                 self.isAuthenticated = true
                 print("✅ Game Center 登录成功: \(GKLocalPlayer.local.displayName)")
@@ -73,7 +74,9 @@ class GameCenterManager: NSObject, ObservableObject {
             .compactMap({ ($0 as? UIWindowScene)?.keyWindow })
             .first?.rootViewController {
             isOpen = true
-            rootVC.present(vc, animated: true)
+            DispatchQueue.main.async {
+                rootVC.present(vc, animated: true)
+            }
         }
     }
     
