@@ -61,12 +61,17 @@ class SudokuBoard: ObservableObject {
     var solution: [Int]
     var maxErrors: Int
     
-    init(difficulty: Difficulty) {
+    /// need call newGame(difficulty:) by self
+    init() {
         self.cells = Array(repeating: 0, count: 81)
         self.given = Array(repeating: false, count: 81)
         self.solution = Array(repeating: 0, count: 81)
-        self.maxErrors = difficulty.maxErrors
+        self.maxErrors = 3
         self.pencilMarks = Array(repeating: [], count: 81)
+    }
+    
+    convenience init(difficulty: Difficulty) {
+        self.init()
         newGame(difficulty: difficulty)
     }
 
@@ -340,7 +345,7 @@ struct Solver {
 // MARK: - SwiftUI Views
 
 struct ContentView: View {
-    @StateObject var board: SudokuBoard = SudokuBoard(difficulty: .easy)
+    @StateObject var board: SudokuBoard = SudokuBoard()
     @AppStorage("difficulty") private var difficulty: Difficulty = .easy
     @UserDefault("records", defaultValue: [:]) private static var records: [Difficulty: Int]
     @State private var showAlert = false
@@ -541,7 +546,7 @@ struct ContentView: View {
                         .opacity(0.3)
                         .ignoresSafeArea()
                     Text("Loading...")
-                        .padding(.bottom)
+//                        .padding(.bottom)
                 }
             }
         }
