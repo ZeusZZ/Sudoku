@@ -450,7 +450,7 @@ struct ContentView: View {
                         }) {
                             ZStack(alignment: .topTrailing) {
                                 Image(systemName: "lightbulb.fill")
-                                    .font(.title)
+                                    .font(.title2)
                                     .foregroundColor(board.hints > 0 ? .yellow : .gray)
                                 
                                 if board.hints > 0 {
