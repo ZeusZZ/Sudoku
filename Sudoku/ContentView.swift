@@ -8,7 +8,7 @@
 import SwiftUI
 
 // Difficulty levels
-enum Difficulty: String, CaseIterable, Identifiable {
+enum Difficulty: String, CaseIterable, Identifiable, Codable {
     case easy // = "简单"
     case medium // = "中等"
     case hard // = "困难"
@@ -32,6 +32,15 @@ enum Difficulty: String, CaseIterable, Identifiable {
         case .medium: return 5
         case .hard: return 4
         case .expert: return 3
+        }
+    }
+    
+    var leaderboardID: String {
+        switch self {
+        case .easy: return "sudoku_fastest_easy"
+        case .medium: return "sudoku_fastest_medium"
+        case .hard: return "sudoku_fastest_hard"
+        case .expert: return "sudoku_fastest_expert"
         }
     }
 }
@@ -64,6 +73,7 @@ class SudokuBoard: ObservableObject {
     func index(row: Int, col: Int) -> Int { row * 9 + col }
 
     func newGame(difficulty: Difficulty) {
+        guard !isLoading else { return }
         stopTimer()
         isLoading = true
         DispatchQueue.global(qos: .userInitiated).async {
@@ -195,6 +205,14 @@ class SudokuBoard: ObservableObject {
         timer?.invalidate()
         timer = nil
     }
+    
+    func pause() {
+        timer?.fireDate = .distantFuture
+    }
+    
+    func resume() {
+        timer?.fireDate = .now
+    }
 }
 
 // Generator & Solver utilities
@@ -324,6 +342,7 @@ struct Solver {
 struct ContentView: View {
     @StateObject var board: SudokuBoard = SudokuBoard(difficulty: .easy)
     @AppStorage("difficulty") private var difficulty: Difficulty = .easy
+    @UserDefault("records", defaultValue: [:]) private static var records: [Difficulty: Int]
     @State private var showAlert = false
     @State private var showSheet = false
     @State private var message = ""
@@ -333,6 +352,8 @@ struct ContentView: View {
     @State private var isMenuItemDisabled = true
     @State private var isPrivacyOptionsButtonDisabled = true
 
+    @State private var bestTime: Int?
+    
     private let interstitialViewModel = InterstitialViewModel()
 
     var body: some View {
@@ -353,6 +374,12 @@ struct ContentView: View {
                             .font(.system(size: designFontSize(25)))
                             .bold()
                         
+                        if let bestTime = bestTime {
+                            Text("record：\(formatTime(bestTime))")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        
                         Spacer()
                         
                         Button("New Game") {
@@ -366,8 +393,10 @@ struct ContentView: View {
                                         buttons:
                                             Difficulty.allCases.map({ item in
                                     .default(Text("\(item.rawValue.capitalized)")) {
-                                        difficulty = item
-                                        board.newGame(difficulty: item)
+                                        if !board.isLoading {
+                                            difficulty = item
+                                            board.newGame(difficulty: item)
+                                        }
                                     }
                             }) +
                                         [
@@ -396,6 +425,16 @@ struct ContentView: View {
                             .padding()
                         
                         Spacer()
+                        
+                        if GameCenterManager.shared.isAuthenticated {
+                            Button {
+                                GameCenterManager.shared.showLeaderboard(difficulty.leaderboardID)
+                            } label: {
+                                Image(systemName: "trophy.fill")
+                                    .foregroundColor(.yellow)
+                                    .font(.title2)
+                            }
+                        }
                         
                         if board.isFailed {
                             Text("This round failed.")
@@ -457,6 +496,16 @@ struct ContentView: View {
                             }
                             if board.isCompleted {
                                 message = "Congratulations!!!"
+                                if !board.isFailed {
+                                    if bestTime == nil {
+                                        ContentView.records[difficulty] = board.elapsed
+                                        bestTime = board.elapsed
+                                    } else if let old = bestTime, old > board.elapsed {
+                                        ContentView.records[difficulty] = board.elapsed
+                                        bestTime = board.elapsed
+                                    }
+                                    GameCenterManager.shared.reportScore(board.elapsed, leaderboardID: difficulty.leaderboardID)
+                                }
                                 showAlert = true
                             }
                         }
@@ -477,6 +526,17 @@ struct ContentView: View {
                 .frame(width: width)
                 .disabled(board.isLoading)
                 .navigationTitle("SudokuSSS")
+                .navigationBarItems(trailing: HStack {
+                    if GameCenterManager.shared.isAuthenticated {
+                        Button {
+                            GameCenterManager.shared.showLeaderboard(difficulty.leaderboardID)
+                        } label: {
+                            Image(systemName: "trophy.fill")
+                                .foregroundColor(.yellow)
+                                .font(.title2)
+                        }
+                    }
+                })
                 .alert(isPresented: $showAlert) {
                     Alert(title: Text("Completed"), message: Text(message), dismissButton: .default(Text("OK"), action: {
                         interstitialViewModel.showAd()
@@ -487,7 +547,9 @@ struct ContentView: View {
                     }))
                 }
                 if board.isLoading {
-                    Color(.lightGray).opacity(0.3)
+                    Color(.lightGray)
+                        .opacity(0.3)
+                        .ignoresSafeArea()
                     Text("Loading...")
                         .padding(.bottom)
                 }
@@ -495,7 +557,9 @@ struct ContentView: View {
         }
         .navigationViewStyle(StackNavigationViewStyle())
         .onAppear {
+            bestTime =                                         ContentView.records[difficulty]
             board.newGame(difficulty: difficulty)
+            GameCenterManager.shared.authenticateUser()
             GoogleMobileAdsConsentManager.shared.gatherConsent { consentError in
               if let consentError {
                 // Consent gathering failed.
@@ -515,6 +579,36 @@ struct ContentView: View {
             GoogleMobileAdsConsentManager.shared.startGoogleMobileAdsSDK()
             Task {
               await interstitialViewModel.loadAd()
+            }
+        }
+        .onReceive(GameCenterManager.shared.$isOpen) { newValue in
+            if newValue {
+                board.pause()
+            } else {
+                board.resume()
+            }
+        }
+        .onChange(of: difficulty) { newValue in
+            bestTime =                                         ContentView.records[difficulty]
+            loadBestScore()
+        }
+        .onReceive(GameCenterManager.shared.$isAuthenticated) { newValue in
+            if newValue {
+                loadBestScore()
+            }
+        }
+    }
+    
+    private func loadBestScore() {
+        GameCenterManager.shared.loadBestScore(for: difficulty.leaderboardID) { score in
+            if let score = score {
+                DispatchQueue.main.async {
+                    if let bestTime = self.bestTime, bestTime < score {
+                        GameCenterManager.shared.reportScore(bestTime, leaderboardID: difficulty.leaderboardID)
+                    } else {
+                        self.bestTime = score
+                    }
+                }
             }
         }
     }

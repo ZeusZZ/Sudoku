@@ -34,6 +34,7 @@ class InterstitialViewModel: NSObject, FullScreenContentDelegate {
             // [END set_the_delegate]
         } catch {
             print("Failed to load interstitial ad with error: \(error.localizedDescription)")
+            interstitialAd = nil
         }
     }
   // [END load_ad]
