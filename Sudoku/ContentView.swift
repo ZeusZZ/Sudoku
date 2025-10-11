@@ -426,16 +426,6 @@ struct ContentView: View {
                         
                         Spacer()
                         
-                        if GameCenterManager.shared.isAuthenticated {
-                            Button {
-                                GameCenterManager.shared.showLeaderboard(difficulty.leaderboardID)
-                            } label: {
-                                Image(systemName: "trophy.fill")
-                                    .foregroundColor(.yellow)
-                                    .font(.title2)
-                            }
-                        }
-                        
                         if board.isFailed {
                             Text("This round failed.")
                                 .font(.system(size: designFontSize(20)))
@@ -498,11 +488,11 @@ struct ContentView: View {
                                 message = "Congratulations!!!"
                                 if !board.isFailed {
                                     if bestTime == nil {
-                                        ContentView.records[difficulty] = board.elapsed
                                         bestTime = board.elapsed
+                                        ContentView.records[difficulty] = board.elapsed
                                     } else if let old = bestTime, old > board.elapsed {
-                                        ContentView.records[difficulty] = board.elapsed
                                         bestTime = board.elapsed
+                                        ContentView.records[difficulty] = board.elapsed
                                     }
                                     GameCenterManager.shared.reportScore(board.elapsed, leaderboardID: difficulty.leaderboardID)
                                 }
@@ -607,6 +597,7 @@ struct ContentView: View {
                         GameCenterManager.shared.reportScore(bestTime, leaderboardID: difficulty.leaderboardID)
                     } else {
                         self.bestTime = score
+                        ContentView.records[difficulty] = score
                     }
                 }
             }
