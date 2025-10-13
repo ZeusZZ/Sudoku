@@ -419,7 +419,9 @@ struct ContentView: View {
                         .background(
                             GeometryReader { geo in
                                 Color.clear.onAppear {
-                                    width = geo.size.width
+                                    DispatchQueue.main.async {
+                                        width = geo.size.width
+                                    }
                                 }
                             }
                         )
@@ -758,16 +760,9 @@ struct NumberPadView: View {
                                 .font(.system(size: geo.size.width * 0.5, weight: .bold))
                                 .frame(width: geo.size.width, height: geo.size.width) // 宽高相等
                                 .background(RoundedRectangle(cornerRadius: 6).stroke())
-                                .background(
-                                    GeometryReader { geo in
-                                        Color.clear.onAppear {
-                                            width = geo.size.width
-                                        }
-                                    }
-                                )
                         }.disabled(disabled(n))
                     }
-                    .frame(height: width)
+                    .aspectRatio(1, contentMode: .fit)
                 }
             }
 
@@ -783,3 +778,4 @@ struct NumberPadView: View {
 #Preview {
     ContentView()
 }
+
