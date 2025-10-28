@@ -538,9 +538,9 @@ struct ContentView: View {
                     .frame(width: width, height: width / 9)
                     .padding([.horizontal, .bottom])
                     
-                    let adSize = currentOrientationAnchoredAdaptiveBanner(width: 375)
-                    BannerViewContainer(adSize)
-                      .frame(width: adSize.size.width, height: adSize.size.height)
+//                    let adSize = currentOrientationAnchoredAdaptiveBanner(width: 375)
+//                    BannerViewContainer(adSize)
+//                      .frame(width: adSize.size.width, height: adSize.size.height)
                 }
 //                .frame(maxWidth: width)
                 .disabled(board.isLoading)
@@ -706,7 +706,7 @@ struct SudokuGridView: View {
                 }
                 .frame(width: size, height: size)
                 .cornerRadius(8)
-                .shadow(radius: 2)
+//                .shadow(radius: 2)
                 
                 // draw 10x10 grid lines
                 ForEach(0...9, id: \.self) { i in
