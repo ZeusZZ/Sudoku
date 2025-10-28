@@ -25,7 +25,7 @@ struct BannerContentView_Previews: PreviewProvider {
 }
 
 // [START create_banner_view]
-private struct BannerViewContainer: UIViewRepresentable {
+struct BannerViewContainer: UIViewRepresentable {
   typealias UIViewType = BannerView
   let adSize: AdSize
 
@@ -36,7 +36,11 @@ private struct BannerViewContainer: UIViewRepresentable {
   func makeUIView(context: Context) -> BannerView {
     let banner = BannerView(adSize: adSize)
     // [START load_ad]
-    banner.adUnitID = "ca-app-pub-3940256099942544/2435281174"
+#if DEBUG
+      banner.adUnitID = "ca-app-pub-3940256099942544/2435281174"
+#else
+      banner.adUnitID = "ca-app-pub-7085395428398047/7482663563"
+#endif
     banner.load(Request())
     // [END load_ad]
     // [START set_delegate]

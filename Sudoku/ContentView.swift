@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import GoogleMobileAds
 
 // Difficulty levels
 enum Difficulty: String, CaseIterable, Identifiable, Codable {
@@ -412,23 +413,26 @@ struct ContentView: View {
                                         ])
                         }
                     }
+                    .frame(width: width)
                     .padding()
                     
                     SudokuGridView(board: board, selected: $board.selected)
-                        .padding(.horizontal)
                         .background(
                             GeometryReader { geo in
-                                Color.clear.onAppear {
-                                    DispatchQueue.main.async {
-                                        width = geo.size.width
-                                    }
+                                Color.clear.onChange(of: geo.size.width) { newValue in
+                                    width = newValue
+                                }.onAppear {
+                                    width = geo.size.width
                                 }
                             }
                         )
-                    
+                        .padding(.horizontal)
+
                     HStack {
                         Text("\(formatTime(board.elapsed))")
                             .font(.system(size: designFontSize(20), weight: .bold))
+                            .minimumScaleFactor(0.5)
+                            .lineLimit(1)
                             .padding()
                         
                         Spacer()
@@ -436,6 +440,8 @@ struct ContentView: View {
                         if board.isFailed {
                             Text("This round failed.")
                                 .font(.system(size: designFontSize(20)))
+                                .minimumScaleFactor(0.5)
+                                .lineLimit(1)
                                 .foregroundColor(.gray)
                         } else {
                             HStack(spacing: 2) {
@@ -484,6 +490,8 @@ struct ContentView: View {
                         }
                         .padding()
                     }
+                    .frame(width: width, height: width / 9)
+//                    .frame(maxWidth: width)
                     
                     NumberPadView { n in
                         if let s = board.selected, !board.isGiven(at: s) {
@@ -518,12 +526,26 @@ struct ContentView: View {
                         board.cells.count(where: { $0 == n }) == 9
                     }
                     .padding(.horizontal)
+                    .frame(width: width, height: width / 9)
                     .padding([.horizontal, .bottom])
+                    
+                    let adSize = currentOrientationAnchoredAdaptiveBanner(width: 375)
+                    BannerViewContainer(adSize)
+                      .frame(width: adSize.size.width, height: adSize.size.height)
                 }
-                .frame(width: width)
+//                .frame(maxWidth: width)
                 .disabled(board.isLoading)
                 .navigationTitle("SudokuSSS")
                 .navigationBarItems(trailing: HStack {
+                    #if DEBUG
+                    Button {
+                        GameCenterManager.shared.showLeaderboard(difficulty.leaderboardID)
+                    } label: {
+                        Image(systemName: "trophy.fill")
+                            .foregroundColor(.yellow)
+                            .font(.title2)
+                    }
+                    #else
                     if GameCenterManager.shared.isAuthenticated {
                         Button {
                             GameCenterManager.shared.showLeaderboard(difficulty.leaderboardID)
@@ -533,6 +555,7 @@ struct ContentView: View {
                                 .font(.title2)
                         }
                     }
+                    #endif
                 })
                 .alert(isPresented: $showAlert) {
                     Alert(title: Text("Completed"), message: Text(message), dismissButton: .default(Text("OK"), action: {
