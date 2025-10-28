@@ -434,7 +434,7 @@ struct ContentView: View {
                     HStack {
                         Text("\(formatTime(board.elapsed))")
                             .font(.system(size: designFontSize(20), weight: .bold))
-                            .minimumScaleFactor(0.5)
+                            .minimumScaleFactor(Consts.isPhone ? 1 : 0.5)
                             .lineLimit(1)
                             .padding()
                         
@@ -538,9 +538,9 @@ struct ContentView: View {
                     .frame(width: width, height: width / 9)
                     .padding([.horizontal, .bottom])
                     
-//                    let adSize = currentOrientationAnchoredAdaptiveBanner(width: 375)
-//                    BannerViewContainer(adSize)
-//                      .frame(width: adSize.size.width, height: adSize.size.height)
+                    let adSize = currentOrientationAnchoredAdaptiveBanner(width: 375)
+                    BannerViewContainer(adSize)
+                      .frame(width: adSize.size.width, height: adSize.size.height)
                 }
 //                .frame(maxWidth: width)
                 .disabled(board.isLoading)
