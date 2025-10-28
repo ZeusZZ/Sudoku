@@ -350,6 +350,8 @@ struct ContentView: View {
     @AppStorage("difficulty") private var difficulty: Difficulty = .easy
     @UserDefault("records", defaultValue: [:]) private static var records: [Difficulty: Int]
     @State private var showAlert = false
+    @State private var backFromHintAd = false
+    @State private var showHintAlert = false
     @State private var showSheet = false
     @State private var message = ""
     @State private var pencilMode: Bool = false
@@ -361,6 +363,7 @@ struct ContentView: View {
     @State private var bestTime: Int?
     
     private let interstitialViewModel = InterstitialViewModel()
+    @StateObject private var viewModel = RewardedInterstitialViewModel()
 
     var body: some View {
         NavigationView {
@@ -456,9 +459,15 @@ struct ContentView: View {
                         
                         Button(action: {
                             // 触发提示逻辑
-                            if board.uncompletedCell, board.hints > 0 {
-                                board.hints -= 1
-                                board.hint()
+                            if board.uncompletedCell {
+                                if board.hints > 0 {
+                                    board.hints -= 1
+                                    board.hint()
+                                } else {
+                                    if viewModel.canShowAd() {
+                                        showHintAlert = true
+                                    }
+                                }
                             }
                         }) {
                             ZStack(alignment: .topTrailing) {
@@ -566,6 +575,15 @@ struct ContentView: View {
                         }
                     }))
                 }
+                .alert(isPresented: $showHintAlert) {
+                    Alert(title: Text("Watch an ad to get 1 hint for this round."), message: Text(message), primaryButton: .default(Text("Cancel")), secondaryButton: .default(Text("OK"), action: {
+                        backFromHintAd = true
+                        viewModel.showAd()
+                        Task {
+                            await viewModel.loadAd()
+                        }
+                    }))
+                }
                 if board.isLoading {
                     Color(.lightGray)
                         .opacity(0.3)
@@ -577,6 +595,10 @@ struct ContentView: View {
         }
         .navigationViewStyle(StackNavigationViewStyle())
         .onAppear {
+            if backFromHintAd {
+                backFromHintAd = false
+                return
+            }
             bestTime =                                         ContentView.records[difficulty]
             board.newGame(difficulty: difficulty)
             GameCenterManager.shared.authenticateUser()
@@ -598,7 +620,15 @@ struct ContentView: View {
             // This sample attempts to load ads using consent obtained in the previous session.
             GoogleMobileAdsConsentManager.shared.startGoogleMobileAdsSDK()
             Task {
-              await interstitialViewModel.loadAd()
+                await interstitialViewModel.loadAd()
+            }
+            Task {
+                await viewModel.loadAd()
+            }
+        }
+        .onReceive(viewModel.$coins) { hints in
+            if hints > 0 {
+                board.hints += hints
             }
         }
         .onReceive(GameCenterManager.shared.$isOpen) { newValue in

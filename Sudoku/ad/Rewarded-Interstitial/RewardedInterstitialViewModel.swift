@@ -18,73 +18,96 @@
 import GoogleMobileAds
 
 class RewardedInterstitialViewModel: NSObject, ObservableObject,
-  FullScreenContentDelegate
+                                     FullScreenContentDelegate
 {
-  @Published var coins = 0
-  private var rewardedInterstitialAd: RewardedInterstitialAd?
-
-  func loadAd() async {
-    do {
-      rewardedInterstitialAd = try await RewardedInterstitialAd.load(
-        with: "ca-app-pub-3940256099942544/6978759866", request: Request())
-      // [START set_the_delegate]
-      rewardedInterstitialAd?.fullScreenContentDelegate = self
-      // [END set_the_delegate]
-    } catch {
-      print(
-        "Failed to load rewarded interstitial ad with error: \(error.localizedDescription)")
+    @Published var coins = 0
+    private var isLoading = false
+    private var rewardedInterstitialAd: RewardedInterstitialAd?
+    
+    func loadAd() async {
+        do {
+            isLoading = true
+#if DEBUG
+            let id = "ca-app-pub-3940256099942544/6978759866" // test
+#else
+            let id = "ca-app-pub-7085395428398047/7263223012"
+#endif
+            rewardedInterstitialAd = try await RewardedInterstitialAd.load(
+                with: id, request: Request())
+            // [START set_the_delegate]
+            rewardedInterstitialAd?.fullScreenContentDelegate = self
+            // [END set_the_delegate]
+            isLoading = false
+        } catch {
+            isLoading = false
+            print(
+                "Failed to load rewarded interstitial ad with error: \(error.localizedDescription)")
+        }
     }
-  }
-  // [END load_ad]
-
-  // [START show_ad]
-  func showAd() {
-    guard let rewardedInterstitialAd = rewardedInterstitialAd else {
-      return print("Ad wasn't ready.")
+    // [END load_ad]
+    
+    // [START show_ad]
+    func canShowAd() -> Bool {
+        if rewardedInterstitialAd != nil {
+            return true
+        }
+        if !isLoading {
+            Task {
+                await loadAd()
+            }
+        }
+        return false
     }
-
-    rewardedInterstitialAd.present(from: nil) {
-      let reward = rewardedInterstitialAd.adReward
-      print("Reward amount: \(reward.amount)")
-      self.addCoins(reward.amount.intValue)
+    
+    func showAd() {
+        guard let rewardedInterstitialAd = rewardedInterstitialAd else {
+            return print("Ad wasn't ready.")
+        }
+        
+        rewardedInterstitialAd.present(from: nil) {
+            let reward = rewardedInterstitialAd.adReward
+            print("Reward amount: \(reward.amount)")
+            self.addCoins(1)
+//            self.addCoins(reward.amount.intValue)
+        }
+        self.rewardedInterstitialAd = nil
     }
-  }
-  // [END show_ad]
-
-  func addCoins(_ amount: Int) {
-    coins += amount
-  }
-
-  // MARK: - GADFullScreenContentDelegate methods
-
-  // [START ad_events]
-  func adDidRecordImpression(_ ad: FullScreenPresentingAd) {
-    print("\(#function) called")
-  }
-
-  func adDidRecordClick(_ ad: FullScreenPresentingAd) {
-    print("\(#function) called")
-  }
-
-  func ad(
-    _ ad: FullScreenPresentingAd,
-    didFailToPresentFullScreenContentWithError error: Error
-  ) {
-    print("\(#function) called")
-  }
-
-  func adWillPresentFullScreenContent(_ ad: FullScreenPresentingAd) {
-    print("\(#function) called")
-  }
-
-  func adWillDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
-    print("\(#function) called")
-  }
-
-  func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
-    print("\(#function) called")
-    // Clear the rewarded interstitial ad.
-    rewardedInterstitialAd = nil
-  }
-  // [END ad_events]
+    // [END show_ad]
+    
+    func addCoins(_ amount: Int) {
+        coins = amount
+    }
+    
+    // MARK: - GADFullScreenContentDelegate methods
+    
+    // [START ad_events]
+    func adDidRecordImpression(_ ad: FullScreenPresentingAd) {
+        print("\(#function) called")
+    }
+    
+    func adDidRecordClick(_ ad: FullScreenPresentingAd) {
+        print("\(#function) called")
+    }
+    
+    func ad(
+        _ ad: FullScreenPresentingAd,
+        didFailToPresentFullScreenContentWithError error: Error
+    ) {
+        print("\(#function) called")
+    }
+    
+    func adWillPresentFullScreenContent(_ ad: FullScreenPresentingAd) {
+        print("\(#function) called")
+    }
+    
+    func adWillDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
+        print("\(#function) called")
+    }
+    
+    func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
+        print("\(#function) called")
+        // Clear the rewarded interstitial ad.
+        rewardedInterstitialAd = nil
+    }
+    // [END ad_events]
 }
