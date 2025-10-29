@@ -489,6 +489,15 @@ struct ContentView: View {
                             }
                         }
                         .padding(.horizontal)
+                        .alert(isPresented: $showHintAlert) {
+                            Alert(title: Text("Watch an ad to get 1 hint for this round."), message: Text(message), primaryButton: .default(Text("Cancel")), secondaryButton: .default(Text("OK"), action: {
+                                backFromHintAd = true
+                                viewModel.showAd()
+                                Task {
+                                    await viewModel.loadAd()
+                                }
+                            }))
+                        }
                         
                         Button(action: {
                             pencilMode.toggle()
@@ -537,6 +546,15 @@ struct ContentView: View {
                     .padding(.horizontal)
                     .frame(width: width, height: width / 9)
                     .padding([.horizontal, .bottom])
+                    .alert(isPresented: $showAlert) {
+                        Alert(title: Text("Completed"), message: Text(message), dismissButton: .default(Text("OK"), action: {
+                            interstitialViewModel.showAd()
+                            board.newGame(difficulty: difficulty)
+                            Task {
+                                await interstitialViewModel.loadAd()
+                            }
+                        }))
+                    }
                     
                     let adSize = currentOrientationAnchoredAdaptiveBanner(width: 375)
                     BannerViewContainer(adSize)
@@ -566,24 +584,7 @@ struct ContentView: View {
                     }
                     #endif
                 })
-                .alert(isPresented: $showAlert) {
-                    Alert(title: Text("Completed"), message: Text(message), dismissButton: .default(Text("OK"), action: {
-                        interstitialViewModel.showAd()
-                        board.newGame(difficulty: difficulty)
-                        Task {
-                            await interstitialViewModel.loadAd()
-                        }
-                    }))
-                }
-                .alert(isPresented: $showHintAlert) {
-                    Alert(title: Text("Watch an ad to get 1 hint for this round."), message: Text(message), primaryButton: .default(Text("Cancel")), secondaryButton: .default(Text("OK"), action: {
-                        backFromHintAd = true
-                        viewModel.showAd()
-                        Task {
-                            await viewModel.loadAd()
-                        }
-                    }))
-                }
+                
                 if board.isLoading {
                     Color(.lightGray)
                         .opacity(0.3)
