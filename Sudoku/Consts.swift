@@ -23,3 +23,9 @@ struct Consts {
     static let isPad = UIDevice().userInterfaceIdiom == .pad
     static let isPhone = UIDevice().userInterfaceIdiom == .phone
 }
+
+extension String {
+    var tr: String {
+        NSLocalizedString(self, comment: "")
+    }
+}

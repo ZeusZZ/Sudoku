@@ -379,29 +379,29 @@ struct ContentView: View {
                         //                    .onChange(of: difficulty) { old, newDiff in
                         //                        board.newGame(difficulty: difficulty)
                         //                    }
-                        Text("\(difficulty.rawValue.capitalized)")
+                        Text("\(difficulty.rawValue.capitalized)".tr)
                             .font(.system(size: designFontSize(25)))
                             .bold()
                         
                         if let bestTime = bestTime {
-                            Text("record：\(formatTime(bestTime))")
-                                .font(.caption)
+                            Text("\("record".tr)：\(formatTime(bestTime))")
+                                .font(Consts.isPhone ? .caption : .body)
                                 .foregroundColor(.secondary)
                         }
                         
                         Spacer()
                         
-                        Button("New Game") {
+                        Button("New Game".tr) {
                             showSheet = true
                             //                        board.newGame(difficulty: difficulty)
                         }
                         .font(.system(size: designFontSize(16)))
                         .padding(.leading, 8)
                         .actionSheet(isPresented: $showSheet) {
-                            ActionSheet(title: Text("Your current game progress will be lost."),
+                            ActionSheet(title: Text("Your current game progress will be lost.".tr),
                                         buttons:
                                             Difficulty.allCases.map({ item in
-                                    .default(Text("\(item.rawValue.capitalized)")) {
+                                    .default(Text("\(item.rawValue.capitalized)".tr)) {
                                         if !board.isLoading {
                                             difficulty = item
                                             board.newGame(difficulty: item)
@@ -409,7 +409,7 @@ struct ContentView: View {
                                     }
                             }) +
                                         [
-                                            .default(Text("Restart this round")) {
+                                            .default(Text("Restart this round".tr)) {
                                                 board.redo()
                                             },
                                             .cancel()
@@ -436,12 +436,12 @@ struct ContentView: View {
                             .font(.system(size: designFontSize(20), weight: .bold))
                             .minimumScaleFactor(Consts.isPhone ? 1 : 0.5)
                             .lineLimit(1)
-                            .padding()
+                            .padding([.vertical, .trailing])
                         
                         Spacer()
                         
                         if board.isFailed {
-                            Text("This round failed.")
+                            Text("This round failed".tr)
                                 .font(.system(size: designFontSize(20)))
                                 .minimumScaleFactor(0.5)
                                 .lineLimit(1)
@@ -449,9 +449,12 @@ struct ContentView: View {
                         } else {
                             HStack(spacing: 2) {
                                 Image(systemName: "xmark.circle")
+                                    .font(.title)
                                 Text("\(board.maxErrors - board.errors)")
                                     .font(.system(size: designFontSize(20)))
-                                
+                                    .minimumScaleFactor(Consts.isPhone ? 1 : 0.5)
+                                    .lineLimit(1)
+
                             }
                             .font(.system(size: designFontSize(20)))
                             .foregroundColor(board.errors > 0 ? .red : .gray)
@@ -490,7 +493,7 @@ struct ContentView: View {
                         }
                         .padding(.horizontal)
                         .alert(isPresented: $showHintAlert) {
-                            Alert(title: Text("Watch an ad to get 1 hint for this round."), message: Text(message), primaryButton: .default(Text("Cancel")), secondaryButton: .default(Text("OK"), action: {
+                            Alert(title: Text("Watch an ad to get 1 hint for this round.".tr), message: Text(message), primaryButton: .default(Text("Cancel".tr)), secondaryButton: .default(Text("OK".tr), action: {
                                 backFromHintAd = true
                                 viewModel.showAd()
                                 Task {
@@ -506,7 +509,7 @@ struct ContentView: View {
                                 .font(.title)
                                 .foregroundColor(pencilMode ? .blue : .gray) // 选中状态高亮
                         }
-                        .padding()
+                        .padding([.vertical, .leading])
                     }
                     .frame(width: width, height: width / 9)
 //                    .frame(maxWidth: width)
@@ -518,7 +521,7 @@ struct ContentView: View {
 //                            message = "错误！还可以错 \(board.maxErrors - board.errors) 次"
                             }
                             if board.isCompleted {
-                                message = "Congratulations!!!"
+                                message = "Congratulations!!!".tr
                                 if !board.isFailed {
                                     if bestTime == nil {
                                         bestTime = board.elapsed
@@ -547,7 +550,7 @@ struct ContentView: View {
                     .frame(width: width, height: width / 9)
                     .padding([.horizontal, .bottom])
                     .alert(isPresented: $showAlert) {
-                        Alert(title: Text("Completed"), message: Text(message), dismissButton: .default(Text("OK"), action: {
+                        Alert(title: Text("Completed".tr), message: Text(message), dismissButton: .default(Text("OK".tr), action: {
                             interstitialViewModel.showAd()
                             board.newGame(difficulty: difficulty)
                             Task {
@@ -589,7 +592,7 @@ struct ContentView: View {
                     Color(.lightGray)
                         .opacity(0.3)
                         .ignoresSafeArea()
-                    Text("Loading...")
+                    Text("Loading...".tr)
 //                        .padding(.bottom)
                 }
             }
