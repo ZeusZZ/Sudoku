@@ -25,7 +25,7 @@ class InterstitialViewModel: NSObject, FullScreenContentDelegate {
             #if DEBUG
             let id = "ca-app-pub-3940256099942544/4411468910" // test
             #else
-            let id = "ca-app-pub-7085395428398047/2239143039"
+            let id = "ca-app-pub-8374793610368897/7082118288"
             #endif
             interstitialAd = try await InterstitialAd.load(
                 with: id, request: Request())

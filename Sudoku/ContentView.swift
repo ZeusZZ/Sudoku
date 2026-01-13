@@ -467,9 +467,12 @@ struct ContentView: View {
                                     board.hints -= 1
                                     board.hint()
                                 } else {
-                                    if viewModel.canShowAd() {
-                                        showHintAlert = true
+                                    if viewModel.needLoadAd {
+                                        Task {
+                                            await viewModel.loadAd()
+                                        }
                                     }
+                                    showHintAlert = true
                                 }
                             }
                         }) {
@@ -495,9 +498,15 @@ struct ContentView: View {
                         .alert(isPresented: $showHintAlert) {
                             Alert(title: Text("Watch an ad to get 1 hint for this round.".tr), message: Text(message), primaryButton: .default(Text("Cancel".tr)), secondaryButton: .default(Text("OK".tr), action: {
                                 backFromHintAd = true
-                                viewModel.showAd()
-                                Task {
-                                    await viewModel.loadAd()
+                                if viewModel.canShowAd() {
+                                    viewModel.showAd()
+                                } else {
+                                    viewModel.autoShow = true
+                                    if !viewModel.isLoading {
+                                        Task {
+                                            await viewModel.loadAd()
+                                        }
+                                    }
                                 }
                             }))
                         }
@@ -559,9 +568,9 @@ struct ContentView: View {
                         }))
                     }
                     
-                    let adSize = currentOrientationAnchoredAdaptiveBanner(width: 375)
-                    BannerViewContainer(adSize)
-                      .frame(width: adSize.size.width, height: adSize.size.height)
+//                    let adSize = currentOrientationAnchoredAdaptiveBanner(width: 375)
+//                    BannerViewContainer(adSize)
+//                      .frame(width: adSize.size.width, height: adSize.size.height)
                 }
 //                .frame(maxWidth: width)
                 .disabled(board.isLoading)
@@ -594,6 +603,13 @@ struct ContentView: View {
                         .ignoresSafeArea()
                     Text("Loading...".tr)
 //                        .padding(.bottom)
+                }
+                
+                if viewModel.isLoading && viewModel.autoShow {
+                    Color(.lightGray)
+                        .opacity(0.3)
+                        .ignoresSafeArea()
+                    Text("Loading...".tr)
                 }
             }
         }
@@ -649,6 +665,14 @@ struct ContentView: View {
         .onReceive(GameCenterManager.shared.$isAuthenticated) { newValue in
             if newValue {
                 loadBestScore()
+            }
+        }
+        .onReceive(viewModel.$isLoading) { _ in
+            if !viewModel.isLoading, viewModel.autoShow {
+                viewModel.autoShow = false
+                if viewModel.canShowAd() {
+                    viewModel.showAd()
+                }
             }
         }
     }

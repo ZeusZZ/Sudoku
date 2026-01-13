@@ -21,7 +21,8 @@ class RewardedInterstitialViewModel: NSObject, ObservableObject,
                                      FullScreenContentDelegate
 {
     @Published var coins = 0
-    private var isLoading = false
+    @Published var isLoading = false
+    @Published var autoShow = false
     private var rewardedInterstitialAd: RewardedInterstitialAd?
     
     func loadAd() async {
@@ -30,7 +31,7 @@ class RewardedInterstitialViewModel: NSObject, ObservableObject,
 #if DEBUG
             let id = "ca-app-pub-3940256099942544/6978759866" // test
 #else
-            let id = "ca-app-pub-7085395428398047/7263223012"
+            let id = "ca-app-pub-8374793610368897/5243450678"
 #endif
             rewardedInterstitialAd = try await RewardedInterstitialAd.load(
                 with: id, request: Request())
@@ -45,6 +46,10 @@ class RewardedInterstitialViewModel: NSObject, ObservableObject,
         }
     }
     // [END load_ad]
+    
+    var needLoadAd: Bool {
+        rewardedInterstitialAd == nil && !isLoading
+    }
     
     // [START show_ad]
     func canShowAd() -> Bool {
@@ -63,13 +68,14 @@ class RewardedInterstitialViewModel: NSObject, ObservableObject,
         guard let rewardedInterstitialAd = rewardedInterstitialAd else {
             return print("Ad wasn't ready.")
         }
-        
+
         rewardedInterstitialAd.present(from: nil) {
             let reward = rewardedInterstitialAd.adReward
             print("Reward amount: \(reward.amount)")
             self.addCoins(1)
 //            self.addCoins(reward.amount.intValue)
         }
+        autoShow = false
         self.rewardedInterstitialAd = nil
     }
     // [END show_ad]
@@ -94,6 +100,7 @@ class RewardedInterstitialViewModel: NSObject, ObservableObject,
         didFailToPresentFullScreenContentWithError error: Error
     ) {
         print("\(#function) called")
+        rewardedInterstitialAd = nil
     }
     
     func adWillPresentFullScreenContent(_ ad: FullScreenPresentingAd) {
@@ -108,6 +115,9 @@ class RewardedInterstitialViewModel: NSObject, ObservableObject,
         print("\(#function) called")
         // Clear the rewarded interstitial ad.
         rewardedInterstitialAd = nil
+        Task {
+            await loadAd()
+        }
     }
     // [END ad_events]
 }
