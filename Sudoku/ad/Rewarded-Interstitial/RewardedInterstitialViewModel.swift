@@ -27,20 +27,29 @@ class RewardedInterstitialViewModel: NSObject, ObservableObject,
     
     func loadAd() async {
         do {
-            isLoading = true
+            Task { @MainActor in
+                isLoading = true
+            }
 #if DEBUG
             let id = "ca-app-pub-3940256099942544/6978759866" // test
 #else
-            let id = "ca-app-pub-8374793610368897/5243450678"
+            let id = "ca-app-pub-8374793610368897/8662346155"
 #endif
             rewardedInterstitialAd = try await RewardedInterstitialAd.load(
                 with: id, request: Request())
             // [START set_the_delegate]
             rewardedInterstitialAd?.fullScreenContentDelegate = self
             // [END set_the_delegate]
-            isLoading = false
+            Task { @MainActor in
+                isLoading = false
+                if autoShow {
+                    showAd()
+                }
+            }
         } catch {
-            isLoading = false
+            Task { @MainActor in
+                isLoading = false
+            }
             print(
                 "Failed to load rewarded interstitial ad with error: \(error.localizedDescription)")
         }
