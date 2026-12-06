@@ -33,7 +33,7 @@ class RewardedInterstitialViewModel: NSObject, ObservableObject,
 #if DEBUG
             let id = "ca-app-pub-3940256099942544/6978759866" // test
 #else
-            let id = "ca-app-pub-8374793610368897/8662346155"
+            let id = "ca-app-pub-7085395428398047/3533571693"
 #endif
             rewardedInterstitialAd = try await RewardedInterstitialAd.load(
                 with: id, request: Request())
