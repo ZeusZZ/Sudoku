@@ -783,6 +783,7 @@ struct CellView: View {
                 Text("\(value)")
                     .font(.system(size: designFontSize(20), weight: isGiven ? .bold : .regular))
                     .foregroundColor(isGiven ? Color(.label) : .blue)
+                    .minimumScaleFactor(0.5)
             } else if !pencilMarks.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(0..<3, id: \.self) { row in
@@ -791,13 +792,16 @@ struct CellView: View {
                                 let num = row*3+col+1
                                 let contain = pencilMarks.contains(num)
                                 ZStack {
+                                    Color.clear
                                     if contain && num == number {
                                         Color(.systemBackground)
                                         Color.green.opacity(0.3)
                                     }
+                                }
+                                .overlay {
                                     Text(contain ? "\(num)" : " ")
                                         .font(.system(size: designFontSize(8)))
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                                        .minimumScaleFactor(0.5)
                                 }
                                 .cornerRadius(2)
                                 .padding(1)
