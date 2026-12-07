@@ -139,6 +139,29 @@ class SudokuBoard: ObservableObject {
                             pencilMarks[item.offset].remove(at: i)
                         }
                     }
+                } else {
+                    let row = index / 9
+                    let col = index % 9
+                    var index = 0
+                    for i in 0..<9 {
+                        index = row * 9 + i
+                        if pencilMarks[index].contains(number) {
+                            pencilMarks[index].removeAll { $0 == number }
+                        }
+                        index = col + 9 * i
+                        if pencilMarks[index].contains(number) {
+                            pencilMarks[index].removeAll { $0 == number }
+                        }
+                    }
+                    let f = (row / 3) * 27 + (col / 3) * 3
+                    for r in 0..<3 {
+                        for c in 0..<3 {
+                            index = f + r * 9 + c
+                            if pencilMarks[index].contains(number) {
+                                pencilMarks[index].removeAll { $0 == number }
+                            }
+                        }
+                    }
                 }
                 return true
             } else {
