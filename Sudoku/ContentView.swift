@@ -57,7 +57,8 @@ class SudokuBoard: ObservableObject {
     @Published var selected: Int? = nil
 
     @Published var elapsed: Int = 0
-    @Published private var timer: Timer? = nil
+    private var timer: Timer?
+    private var paused = false
 
     var solution: [Int]
     var maxErrors: Int
@@ -228,6 +229,7 @@ class SudokuBoard: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             self?.elapsed += 1
         }
+        if paused { timer?.fireDate = .distantFuture }
     }
     
     private func stopTimer() {
@@ -235,12 +237,10 @@ class SudokuBoard: ObservableObject {
         timer = nil
     }
     
-    func pause() {
-        timer?.fireDate = .distantFuture
-    }
-    
-    func resume() {
-        timer?.fireDate = .now
+    func setPaused(_ value: Bool) {
+        guard value != paused else { return }
+        paused = value
+        timer?.fireDate = value ? .distantFuture : Date(timeIntervalSinceNow: 1)
     }
 }
 
@@ -373,20 +373,30 @@ struct ContentView: View {
     @AppStorage("difficulty") private var difficulty: Difficulty = .easy
     @UserDefault("records", defaultValue: [:]) private static var records: [Difficulty: Int]
     @State private var showAlert = false
-    @State private var backFromHintAd = false
+    @State private var started = false
     @State private var showHintAlert = false
     @State private var showSheet = false
     @State private var message = ""
     @State private var pencilMode: Bool = false
     @State private var width: CGFloat = .infinity
 
-    @State private var isMenuItemDisabled = true
-    @State private var isPrivacyOptionsButtonDisabled = true
+    @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var ads = AdCoordinator.shared
+    @ObservedObject private var gameCenter = GameCenterManager.shared
 
     @State private var bestTime: Int?
     
-    private let interstitialViewModel = InterstitialViewModel()
+    @StateObject private var interstitialViewModel = InterstitialViewModel()
     @StateObject private var viewModel = RewardedInterstitialViewModel()
+
+    private var blocksAppOpen: Bool {
+        showAlert || showHintAlert || showSheet || gameCenter.isOpen || viewModel.waitingForHint
+    }
+
+    private var pauseClock: Bool {
+        scenePhase != .active || ads.showingLaunch || ads.showingConsent ||
+            ads.presenting != nil || gameCenter.isOpen || viewModel.waitingForHint
+    }
 
     var body: some View {
         NavigationView {
@@ -490,11 +500,7 @@ struct ContentView: View {
                                     board.hints -= 1
                                     board.hint()
                                 } else {
-                                    if viewModel.needLoadAd {
-                                        Task {
-                                            await viewModel.loadAd()
-                                        }
-                                    }
+                                    Task { await viewModel.loadAd() }
                                     showHintAlert = true
                                 }
                             }
@@ -520,17 +526,7 @@ struct ContentView: View {
                         .padding(.horizontal)
                         .alert(isPresented: $showHintAlert) {
                             Alert(title: Text("Watch an ad to get 1 hint for this round.".tr), message: Text(message), primaryButton: .default(Text("Cancel".tr)), secondaryButton: .default(Text("OK".tr), action: {
-                                backFromHintAd = true
-                                if viewModel.canShowAd() {
-                                    viewModel.showAd()
-                                } else {
-                                    viewModel.autoShow = true
-                                    if !viewModel.isLoading {
-                                        Task {
-                                            await viewModel.loadAd()
-                                        }
-                                    }
-                                }
+                                viewModel.showAd()
                             }))
                         }
                         
@@ -585,9 +581,6 @@ struct ContentView: View {
                         Alert(title: Text("Completed".tr), message: Text(message), dismissButton: .default(Text("OK".tr), action: {
                             interstitialViewModel.showAd()
                             board.newGame(difficulty: difficulty)
-                            Task {
-                                await interstitialViewModel.loadAd()
-                            }
                         }))
                     }
                     
@@ -628,7 +621,7 @@ struct ContentView: View {
 //                        .padding(.bottom)
                 }
                 
-                if viewModel.isLoading && viewModel.autoShow {
+                if viewModel.waitingForHint {
                     Color(.lightGray)
                         .opacity(0.3)
                         .ignoresSafeArea()
@@ -637,49 +630,48 @@ struct ContentView: View {
             }
         }
         .navigationViewStyle(StackNavigationViewStyle())
+        .disabled(ads.showingLaunch || ads.showingConsent || viewModel.waitingForHint)
+        .overlay {
+            if ads.showingLaunch {
+                ZStack {
+                    Color(.systemBackground).ignoresSafeArea()
+                    VStack(spacing: 18) {
+                        Image(systemName: "square.grid.3x3.fill")
+                            .font(.system(size: 64))
+                            .foregroundColor(.accentColor)
+                        Text("SudokuSSS").font(.largeTitle.bold())
+                        ProgressView("Loading...".tr)
+                    }
+                }
+            }
+        }
         .onAppear {
-            if backFromHintAd {
-                backFromHintAd = false
-                return
-            }
-            bestTime =                                         ContentView.records[difficulty]
+            guard !started else { return }
+            started = true
+            board.setPaused(pauseClock)
+            bestTime = ContentView.records[difficulty]
             board.newGame(difficulty: difficulty)
-            GameCenterManager.shared.authenticateUser()
-            GoogleMobileAdsConsentManager.shared.gatherConsent { consentError in
-              if let consentError {
-                // Consent gathering failed.
-                print("Error: \(consentError.localizedDescription)")
-              }
-
-              // Check if you can request ads in `startGoogleMobileAdsSDK` before initializing the
-              // Google Mobile Ads SDK.
-              GoogleMobileAdsConsentManager.shared.startGoogleMobileAdsSDK()
-              // Update the state of the menu items and privacy options button.
-              isMenuItemDisabled = !GoogleMobileAdsConsentManager.shared.canRequestAds
-              isPrivacyOptionsButtonDisabled = !GoogleMobileAdsConsentManager.shared
-                .isPrivacyOptionsRequired
-            }
-
-            // This sample attempts to load ads using consent obtained in the previous session.
-            GoogleMobileAdsConsentManager.shared.startGoogleMobileAdsSDK()
-            Task {
-                await interstitialViewModel.loadAd()
-            }
-            Task {
-                await viewModel.loadAd()
-            }
+            ads.update(scenePhase, blocked: blocksAppOpen)
         }
-        .onReceive(viewModel.$coins) { hints in
-            if hints > 0 {
-                board.hints += hints
-            }
+        .onChange(of: scenePhase) { phase in
+            ads.update(phase, blocked: blocksAppOpen)
+            if phase == .background { viewModel.cancelPendingHint() }
         }
-        .onReceive(GameCenterManager.shared.$isOpen) { newValue in
-            if newValue {
-                board.pause()
-            } else {
-                board.resume()
-            }
+        .onChange(of: pauseClock) { board.setPaused($0) }
+        .task(id: viewModel.waitingForHint) {
+            guard viewModel.waitingForHint else { return }
+            // A late response may be cached, but must not interrupt a resumed game.
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            if !Task.isCancelled { viewModel.cancelPendingHint() }
+        }
+        .task(id: ads.ready) {
+            guard ads.ready else { return }
+            async let interstitial: Void = interstitialViewModel.loadAd()
+            async let hint: Void = viewModel.loadAd()
+            _ = await (interstitial, hint)
+        }
+        .onChange(of: viewModel.coins) { _ in
+            board.hints += 1
         }
         .onChange(of: difficulty) { newValue in
             bestTime =                                         ContentView.records[difficulty]
@@ -688,14 +680,6 @@ struct ContentView: View {
         .onReceive(GameCenterManager.shared.$isAuthenticated) { newValue in
             if newValue {
                 loadBestScore()
-            }
-        }
-        .onReceive(viewModel.$isLoading) { _ in
-            if !viewModel.isLoading, viewModel.autoShow {
-                viewModel.autoShow = false
-                if viewModel.canShowAd() {
-                    viewModel.showAd()
-                }
             }
         }
     }

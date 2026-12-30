@@ -14,71 +14,52 @@
 //  limitations under the License.
 //
 
-// [START load_ad]
 import GoogleMobileAds
 
-class InterstitialViewModel: NSObject, FullScreenContentDelegate {
-  private var interstitialAd: InterstitialAd?
+@MainActor
+final class InterstitialViewModel: NSObject, ObservableObject, FullScreenContentDelegate {
+    private let ads = AdCoordinator.shared
+    private var interstitialAd: InterstitialAd?
+    private var isLoading = false
 
     func loadAd() async {
+        guard ads.canLoad, !isLoading, interstitialAd == nil else { return }
+        isLoading = true
+        defer { isLoading = false }
         do {
             #if DEBUG
-            let id = "ca-app-pub-3940256099942544/4411468910" // test
+            let id = "ca-app-pub-3940256099942544/4411468910"
             #else
             let id = "ca-app-pub-7085395428398047/1662745969"
             #endif
-            interstitialAd = try await InterstitialAd.load(
-                with: id, request: Request())
-            // [START set_the_delegate]
+            interstitialAd = try await InterstitialAd.load(with: id, request: Request())
             interstitialAd?.fullScreenContentDelegate = self
-            // [END set_the_delegate]
         } catch {
-            print("Failed to load interstitial ad with error: \(error.localizedDescription)")
-            interstitialAd = nil
+            print("[Interstitial] load failed: \(error.localizedDescription)")
         }
     }
-  // [END load_ad]
 
-  // [START show_ad]
-  func showAd() {
-    guard let interstitialAd = interstitialAd else {
-      return print("Ad wasn't ready.")
+    func showAd() {
+        guard let interstitialAd else {
+            Task { await loadAd() }
+            return
+        }
+        guard ads.claim(.interstitial) else { return }
+        interstitialAd.present(from: nil)
     }
 
-    interstitialAd.present(from: nil)
-  }
-  // [END show_ad]
+    func adDidRecordClick(_ ad: FullScreenPresentingAd) { ads.recordClick() }
 
-  // MARK: - GADFullScreenContentDelegate methods
+    func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+        print("[Interstitial] presentation failed: \(error.localizedDescription)")
+        finish()
+    }
 
-  // [START ad_events]
-  func adDidRecordImpression(_ ad: FullScreenPresentingAd) {
-    print("\(#function) called")
-  }
+    func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) { finish() }
 
-  func adDidRecordClick(_ ad: FullScreenPresentingAd) {
-    print("\(#function) called")
-  }
-
-  func ad(
-    _ ad: FullScreenPresentingAd,
-    didFailToPresentFullScreenContentWithError error: Error
-  ) {
-    print("\(#function) called")
-  }
-
-  func adWillPresentFullScreenContent(_ ad: FullScreenPresentingAd) {
-    print("\(#function) called")
-  }
-
-  func adWillDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
-    print("\(#function) called")
-  }
-
-  func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
-    print("\(#function) called")
-    // Clear the interstitial ad.
-    interstitialAd = nil
-  }
-  // [END ad_events]
+    private func finish() {
+        interstitialAd = nil
+        ads.finish(.interstitial)
+        Task { await loadAd() }
+    }
 }
