@@ -25,7 +25,6 @@ final class AdCoordinator: NSObject, ObservableObject, FullScreenContentDelegate
     private var showSource: String?
     private var active = false
     private var consentChecked = false
-    private var startedGameCenter = false
     private var now: TimeInterval { Date.timeIntervalSinceReferenceDate }
 
     private var loadBlocker: String? {
@@ -130,8 +129,7 @@ final class AdCoordinator: NSObject, ObservableObject, FullScreenContentDelegate
     }
 
     private func authenticateIfReady() {
-        guard active, consentChecked, !startedGameCenter, !showingLaunch, presenting == nil else { return }
-        startedGameCenter = true
+        guard active, consentChecked, !showingConsent, !showingLaunch, presenting == nil else { return }
         GameCenterManager.shared.authenticateUser()
     }
 

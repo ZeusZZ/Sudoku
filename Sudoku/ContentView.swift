@@ -389,6 +389,14 @@ struct ContentView: View {
     @StateObject private var interstitialViewModel = InterstitialViewModel()
     @StateObject private var viewModel = RewardedInterstitialViewModel()
 
+    private var showsLeaderboardButton: Bool {
+        #if DEBUG
+        return true
+        #else
+        return gameCenter.isAuthenticated
+        #endif
+    }
+
     private var blocksAppOpen: Bool {
         showAlert || showHintAlert || showSheet || gameCenter.isOpen || viewModel.waitingForHint
     }
@@ -592,27 +600,20 @@ struct ContentView: View {
                 .disabled(board.isLoading)
                 .navigationTitle("SudokuSSS")
                 .navigationBarItems(trailing: HStack {
-                    #if DEBUG
-                    Button {
-                        GameCenterManager.shared.showLeaderboard(difficulty.leaderboardID)
-                    } label: {
-                        Image(systemName: "trophy.fill")
-                            .foregroundColor(.yellow)
-                            .font(.title2)
-                    }
-                    #else
-                    if GameCenterManager.shared.isAuthenticated {
+                    if showsLeaderboardButton {
                         Button {
-                            GameCenterManager.shared.showLeaderboard(difficulty.leaderboardID)
+                            gameCenter.showLeaderboard(difficulty.leaderboardID)
                         } label: {
                             Image(systemName: "trophy.fill")
                                 .foregroundColor(.yellow)
                                 .font(.title2)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
                         }
+                        .accessibilityLabel("Game Center")
                     }
-                    #endif
                 })
-                
+
                 if board.isLoading {
                     Color(.lightGray)
                         .opacity(0.3)
@@ -631,6 +632,17 @@ struct ContentView: View {
         }
         .navigationViewStyle(StackNavigationViewStyle())
         .disabled(ads.showingLaunch || ads.showingConsent || viewModel.waitingForHint)
+        .overlay(alignment: .top) {
+            if let notice = gameCenter.notice {
+                Text(notice)
+                    .font(.callout)
+                    .multilineTextAlignment(.center)
+                    .padding()
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    .padding(.horizontal)
+                    .allowsHitTesting(false)
+            }
+        }
         .accessibilityHidden(ads.showingLaunch)
         .overlay {
             if ads.showingLaunch {
