@@ -23,7 +23,9 @@ final class InterstitialViewModel: NSObject, ObservableObject, FullScreenContent
     private var isLoading = false
 
     func loadAd() async {
-        guard ads.canLoad, !isLoading, interstitialAd == nil else { return }
+        guard ads.mayLoad(.interstitial), !isLoading, interstitialAd == nil else { return }
+        let start = Date()
+        AdLog.interstitial.log("request")
         isLoading = true
         defer { isLoading = false }
         do {
@@ -34,13 +36,15 @@ final class InterstitialViewModel: NSObject, ObservableObject, FullScreenContent
             #endif
             interstitialAd = try await InterstitialAd.load(with: id, request: Request())
             interstitialAd?.fullScreenContentDelegate = self
+            AdLog.interstitial.log("loaded", since: start)
         } catch {
-            print("[Interstitial] load failed: \(error.localizedDescription)")
+            AdLog.interstitial.log("load_failed", since: start, error: error)
         }
     }
 
     func showAd() {
         guard let interstitialAd else {
+            AdLog.interstitial.log("skipped", reason: isLoading ? "loading" : "not_ready")
             Task { await loadAd() }
             return
         }
@@ -48,14 +52,22 @@ final class InterstitialViewModel: NSObject, ObservableObject, FullScreenContent
         interstitialAd.present(from: nil)
     }
 
-    func adDidRecordClick(_ ad: FullScreenPresentingAd) { ads.recordClick() }
+    func adWillPresentFullScreenContent(_ ad: FullScreenPresentingAd) { AdLog.interstitial.log("presenting") }
+    func adDidRecordImpression(_ ad: FullScreenPresentingAd) { AdLog.interstitial.log("impression") }
+    func adDidRecordClick(_ ad: FullScreenPresentingAd) {
+        ads.recordClick()
+        AdLog.interstitial.log("clicked")
+    }
 
     func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
-        print("[Interstitial] presentation failed: \(error.localizedDescription)")
+        AdLog.interstitial.log("present_failed", error: error)
         finish()
     }
 
-    func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) { finish() }
+    func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
+        AdLog.interstitial.log("dismissed")
+        finish()
+    }
 
     private func finish() {
         interstitialAd = nil

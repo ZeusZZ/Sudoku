@@ -4,28 +4,43 @@ import Testing
 struct AppOpenSessionTests {
     @Test func initialBackgroundDoesNotConsumeLaunch() {
         var session = AppOpenSession<Int>()
-        session.background(blocked: false, at: 0)
+        session.background(blockedBy: nil, at: 0)
         #expect(session.activate(at: 10) == .cold)
-        #expect(session.endLaunch(at: 11) == true)
+        session.finishLoad(1, at: 11)
+        #expect(session.endLaunch() == true)
     }
 
     @Test func coldLaunchOnlyOnce() {
         var session = AppOpenSession<Int>()
         #expect(session.activate(at: 10) == .cold)
         #expect(session.activate(at: 11) == nil)
-        #expect(session.endLaunch(at: 12) == true)
-        #expect(session.endLaunch(at: 12.5) == false)
+        session.finishLoad(1, at: 12)
+        #expect(session.endLaunch() == true)
+        #expect(session.endLaunch() == false)
         #expect(session.activate(at: 14) == nil)
+    }
+
+    @Test func animationDeadlineUsesArrivalTime() {
+        for elapsed in [2.99, 3, 3.01] {
+            var session = AppOpenSession<Int>()
+            #expect(session.activate(at: 0) == .cold)
+            session.finishLoad(42, at: elapsed)
+            #expect(session.readyForLaunch == (elapsed < 3))
+            let present = session.endLaunch()
+            #expect(!session.readyForLaunch)
+            #expect(present == (elapsed < 3))
+            #expect(session.hasCache)
+        }
     }
 
     @Test func lateResponseIsOnlyForNextVisit() {
         var session = AppOpenSession<Int>()
         #expect(session.activate(at: 0) == .cold)
         #expect(session.beginLoad(at: 0) == true)
-        #expect(session.endLaunch(at: 3) == false)
+        #expect(session.endLaunch() == false)
         session.finishLoad(42, at: 4)
-        #expect(session.endLaunch(at: 4) == false)
-        session.background(blocked: false, at: 5)
+        #expect(session.endLaunch() == false)
+        session.background(blockedBy: nil, at: 5)
         #expect(session.activate(at: 6) == .resume)
         #expect(session.take(at: 6) == 42)
         #expect(session.take(at: 6) == nil)
@@ -35,26 +50,27 @@ struct AppOpenSessionTests {
     @Test func noLateColdAdAfterBackground() {
         var session = AppOpenSession<Int>()
         #expect(session.activate(at: 0) == .cold)
-        session.background(blocked: false, at: 1)
-        #expect(session.endLaunch(at: 1.2) == false)
+        session.finishLoad(1, at: 0.5)
+        session.background(blockedBy: nil, at: 1)
+        #expect(session.endLaunch() == false)
         #expect(session.activate(at: 2) == .resume)
-        #expect(session.endLaunch(at: 2.3) == false)
+        #expect(session.endLaunch() == false)
     }
 
     @Test func skipAdAndModalRoundTrips() {
         var session = AppOpenSession<Int>()
         #expect(session.activate(at: 0) == .cold)
-        session.background(blocked: true, at: 1)
-        session.background(blocked: false, at: 2)
-        #expect(session.activate(at: 10) == .skip)
+        session.background(blockedBy: .occupied, at: 1)
+        session.background(blockedBy: nil, at: 2)
+        #expect(session.activate(at: 10) == .skip(.occupied))
         session.recordClick(at: 11)
-        session.background(blocked: false, at: 12)
-        #expect(session.activate(at: 30) == .skip)
-        session.background(blocked: false, at: 31)
+        session.background(blockedBy: nil, at: 12)
+        #expect(session.activate(at: 30) == .skip(.adReturn))
+        session.background(blockedBy: nil, at: 31)
         session.recordClick(at: 32)
-        #expect(session.activate(at: 33) == .skip)
+        #expect(session.activate(at: 33) == .skip(.adReturn))
         session.recordClick(at: 34)
-        session.background(blocked: false, at: 40)
+        session.background(blockedBy: nil, at: 40)
         #expect(session.activate(at: 41) == .resume)
     }
 

@@ -631,18 +631,10 @@ struct ContentView: View {
         }
         .navigationViewStyle(StackNavigationViewStyle())
         .disabled(ads.showingLaunch || ads.showingConsent || viewModel.waitingForHint)
+        .accessibilityHidden(ads.showingLaunch)
         .overlay {
             if ads.showingLaunch {
-                ZStack {
-                    Color(.systemBackground).ignoresSafeArea()
-                    VStack(spacing: 18) {
-                        Image(systemName: "square.grid.3x3.fill")
-                            .font(.system(size: 64))
-                            .foregroundColor(.accentColor)
-                        Text("SudokuSSS").font(.largeTitle.bold())
-                        ProgressView("Loading...".tr)
-                    }
-                }
+                LaunchArtwork(startedAt: ads.launchStartedAt, duration: AdCoordinator.launchDuration)
             }
         }
         .onAppear {
@@ -655,14 +647,14 @@ struct ContentView: View {
         }
         .onChange(of: scenePhase) { phase in
             ads.update(phase, blocked: blocksAppOpen)
-            if phase == .background { viewModel.cancelPendingHint() }
+            if phase == .background { viewModel.cancelPendingHint(reason: "background") }
         }
         .onChange(of: pauseClock) { board.setPaused($0) }
         .task(id: viewModel.waitingForHint) {
             guard viewModel.waitingForHint else { return }
             // A late response may be cached, but must not interrupt a resumed game.
             try? await Task.sleep(nanoseconds: 5_000_000_000)
-            if !Task.isCancelled { viewModel.cancelPendingHint() }
+            if !Task.isCancelled { viewModel.cancelPendingHint(reason: "timeout") }
         }
         .task(id: ads.ready) {
             guard ads.ready else { return }

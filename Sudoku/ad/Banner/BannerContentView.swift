@@ -41,11 +41,10 @@ struct BannerViewContainer: UIViewRepresentable {
 #else
       banner.adUnitID = "ca-app-pub-7085395428398047/7482663563"
 #endif
+    banner.delegate = context.coordinator
+    AdLog.banner.log("request")
     banner.load(Request())
     // [END load_ad]
-    // [START set_delegate]
-    banner.delegate = context.coordinator
-    // [END set_delegate]
     return banner
   }
 
@@ -66,12 +65,15 @@ struct BannerViewContainer: UIViewRepresentable {
 
     // MARK: - GADBannerViewDelegate methods
 
+    func bannerViewDidRecordImpression(_ bannerView: BannerView) { AdLog.banner.log("impression") }
+    func bannerViewDidRecordClick(_ bannerView: BannerView) { AdLog.banner.log("clicked") }
+
     func bannerViewDidReceiveAd(_ bannerView: BannerView) {
-      print("DID RECEIVE AD.")
+      AdLog.banner.log("loaded")
     }
 
     func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) {
-      print("FAILED TO RECEIVE AD: \(error.localizedDescription)")
+      AdLog.banner.log("load_failed", error: error)
     }
   }
 }

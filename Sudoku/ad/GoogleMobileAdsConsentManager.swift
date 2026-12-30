@@ -36,14 +36,31 @@ class GoogleMobileAdsConsentManager: NSObject {
 
   func gatherConsent(willPresent: () -> Void) async {
     let info = ConsentInformation.shared
+    let start = Date()
+    var updating = true
+    AdLog.ump.log("checking")
     do {
       try await info.requestConsentInfoUpdate(with: RequestParameters())
-      if info.consentStatus == .required { willPresent() }
+      updating = false
+      AdLog.ump.log("updated", since: start)
+      if info.consentStatus == .required {
+        AdLog.ump.log("form_required")
+        willPresent()
+      }
       try await ConsentForm.loadAndPresentIfRequired(from: nil)
     } catch {
-      // The coordinator still checks canRequestAds for consent from a previous session.
-      print("[Consent] \(error.localizedDescription)")
+      AdLog.ump.log(updating ? "update_failed" : "form_failed", since: start, error: error)
     }
+    // A previous session's consent can still be valid after an update failure.
+    let status: String
+    switch info.consentStatus {
+    case .required: status = "required"
+    case .notRequired: status = "not_required"
+    case .obtained: status = "obtained"
+    default: status = "unknown"
+    }
+    let result = info.canRequestAds ? "allowed" : "blocked"
+    AdLog.ump.log("\(result), status=\(status), canRequestAds=\(info.canRequestAds)", since: start)
   }
 
   /// Helper method to call the UMP SDK method to present the privacy options form.

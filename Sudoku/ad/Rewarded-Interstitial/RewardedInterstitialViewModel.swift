@@ -25,7 +25,9 @@ final class RewardedInterstitialViewModel: NSObject, ObservableObject, FullScree
     private var rewardedInterstitialAd: RewardedInterstitialAd?
 
     func loadAd() async {
-        guard ads.canLoad, !isLoading, rewardedInterstitialAd == nil else { return }
+        guard ads.mayLoad(.hint), !isLoading, rewardedInterstitialAd == nil else { return }
+        let start = Date()
+        AdLog.hint.log("request")
         isLoading = true
         defer {
             isLoading = false
@@ -42,34 +44,51 @@ final class RewardedInterstitialViewModel: NSObject, ObservableObject, FullScree
             #endif
             rewardedInterstitialAd = try await RewardedInterstitialAd.load(with: id, request: Request())
             rewardedInterstitialAd?.fullScreenContentDelegate = self
+            AdLog.hint.log("loaded", since: start)
         } catch {
-            print("[Hint] load failed: \(error.localizedDescription)")
+            AdLog.hint.log("load_failed", since: start, error: error)
         }
     }
 
     func showAd() {
-        guard ads.canLoad else { return }
+        guard ads.mayLoad(.hint) else { return }
         guard let rewardedInterstitialAd else {
+            AdLog.hint.log("waiting", reason: isLoading ? "loading" : "not_ready")
             waitingForHint = true
             if !isLoading { Task { await loadAd() } }
             return
         }
         guard ads.claim(.hint) else { return }
-        rewardedInterstitialAd.present(from: nil) { self.addCoins(1) }
+        rewardedInterstitialAd.present(from: nil) {
+            AdLog.hint.log("earned")
+            self.addCoins(1)
+        }
     }
 
-    func cancelPendingHint() { waitingForHint = false }
+    func cancelPendingHint(reason: String) {
+        guard waitingForHint else { return }
+        AdLog.hint.log("cancelled", reason: reason)
+        waitingForHint = false
+    }
 
     func addCoins(_ amount: Int) { coins += amount }
 
-    func adDidRecordClick(_ ad: FullScreenPresentingAd) { ads.recordClick() }
+    func adWillPresentFullScreenContent(_ ad: FullScreenPresentingAd) { AdLog.hint.log("presenting") }
+    func adDidRecordImpression(_ ad: FullScreenPresentingAd) { AdLog.hint.log("impression") }
+    func adDidRecordClick(_ ad: FullScreenPresentingAd) {
+        ads.recordClick()
+        AdLog.hint.log("clicked")
+    }
 
     func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
-        print("[Hint] presentation failed: \(error.localizedDescription)")
+        AdLog.hint.log("present_failed", error: error)
         finish()
     }
 
-    func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) { finish() }
+    func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
+        AdLog.hint.log("dismissed")
+        finish()
+    }
 
     private func finish() {
         rewardedInterstitialAd = nil

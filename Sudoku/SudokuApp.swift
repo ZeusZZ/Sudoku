@@ -14,7 +14,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
     let versionNumber = string(for: MobileAds.shared.versionNumber)
-    print("Google Mobile Ads SDK version: \(versionNumber)")
+    AdLog.sdk.log("version=\(versionNumber), mode=test")
 
     return true
   }

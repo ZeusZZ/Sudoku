@@ -4,15 +4,23 @@ import Foundation
 struct AppOpenSession<Ad> {
     static var launchLimit: TimeInterval { 3 }
     private enum Phase {
-        case initial, launching(until: TimeInterval), foreground, background(skip: Bool)
+        case initial, launching(until: TimeInterval), foreground, background(skip: SkipReason?)
     }
 
     private var phase: Phase = .initial
     private var lastClick: TimeInterval?
     private var cache: (ad: Ad, loaded: TimeInterval)?
     private(set) var isLoading = false
+    var hasCache: Bool { cache != nil }
 
-    enum Visit { case cold, resume, skip }
+    enum SkipReason: String {
+        case adReturn = "ad_return"
+        case occupied
+        case consent = "consent_form"
+        case gameCenter = "game_center"
+    }
+
+    enum Visit: Equatable { case cold, resume, skip(SkipReason) }
 
     mutating func activate(at now: TimeInterval) -> Visit? {
         switch phase {
@@ -21,38 +29,44 @@ struct AppOpenSession<Ad> {
             return .cold
         case .background(let skip):
             phase = .foreground
-            return skip ? .skip : .resume
+            return skip.map(Visit.skip) ?? .resume
         case .launching, .foreground:
             return nil
         }
     }
 
     @discardableResult
-    mutating func background(blocked: Bool, at now: TimeInterval) -> Bool {
+    mutating func background(blockedBy reason: SkipReason?, at now: TimeInterval) -> Bool {
         // A background launch has not had its first active scene yet.
         switch phase {
         case .initial, .background: return false
         case .launching, .foreground: break
         }
         let clicked = lastClick.map { now - $0 <= 5 } ?? false
-        phase = .background(skip: blocked || clicked)
+        phase = .background(skip: clicked ? .adReturn : reason)
         lastClick = nil
         return true
     }
 
     mutating func recordClick(at now: TimeInterval) {
         if case .background = phase {
-            phase = .background(skip: true)
+            phase = .background(skip: .adReturn)
         } else {
             lastClick = now
         }
     }
 
-    /// Finishes the cold visit even on timeout, consent UI or a failed load.
-    mutating func endLaunch(at now: TimeInterval) -> Bool {
-        guard case .launching(let deadline) = phase else { return false }
-        phase = .foreground
-        return now < deadline
+    var readyForLaunch: Bool {
+        guard case .launching(let deadline) = phase, let cache else { return false }
+        return cache.loaded < deadline
+    }
+
+    /// Only an ad loaded before the deadline can be shown when the animation ends.
+    /// The timer itself may fire a frame late.
+    mutating func endLaunch() -> Bool {
+        guard case .launching = phase else { return false }
+        defer { phase = .foreground }
+        return readyForLaunch
     }
 
     mutating func beginLoad(at now: TimeInterval) -> Bool {
