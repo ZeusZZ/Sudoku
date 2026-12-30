@@ -7,7 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		FFC3FE6B270B543389840827 /* Pods_Sudoku.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DEA28C46208DE697D0D7AB26 /* Pods_Sudoku.framework */; };
+		5EACFFFCF55A4E9796611518 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 0DCF58693D824F2EB85D9AA9 /* GoogleMobileAds */; };
+		1D084D6BE94E4D9A8EEB3423 /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = 4047CA05F3B14759B0E2426E /* GoogleUserMessagingPlatform */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -28,12 +29,9 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		01CC7184634F98610DE728CE /* Pods-Sudoku.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Sudoku.release.xcconfig"; path = "Target Support Files/Pods-Sudoku/Pods-Sudoku.release.xcconfig"; sourceTree = "<group>"; };
 		182201812E8A7D4E004B7803 /* Sudoku.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sudoku.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1822018E2E8A7D50004B7803 /* SudokuTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SudokuTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		182201982E8A7D50004B7803 /* SudokuUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SudokuUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		737BE32A4EBD870855061438 /* Pods-Sudoku.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Sudoku.debug.xcconfig"; path = "Target Support Files/Pods-Sudoku/Pods-Sudoku.debug.xcconfig"; sourceTree = "<group>"; };
-		DEA28C46208DE697D0D7AB26 /* Pods_Sudoku.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Sudoku.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -72,7 +70,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				FFC3FE6B270B543389840827 /* Pods_Sudoku.framework in Frameworks */,
+				5EACFFFCF55A4E9796611518 /* GoogleMobileAds in Frameworks */,
+				1D084D6BE94E4D9A8EEB3423 /* GoogleUserMessagingPlatform in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -93,15 +92,6 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		0E223F9FE3B88820342EE47F /* Pods */ = {
-			isa = PBXGroup;
-			children = (
-				737BE32A4EBD870855061438 /* Pods-Sudoku.debug.xcconfig */,
-				01CC7184634F98610DE728CE /* Pods-Sudoku.release.xcconfig */,
-			);
-			path = Pods;
-			sourceTree = "<group>";
-		};
 		182201782E8A7D4E004B7803 = {
 			isa = PBXGroup;
 			children = (
@@ -109,8 +99,6 @@
 				182201912E8A7D50004B7803 /* SudokuTests */,
 				1822019B2E8A7D50004B7803 /* SudokuUITests */,
 				182201822E8A7D4E004B7803 /* Products */,
-				0E223F9FE3B88820342EE47F /* Pods */,
-				CE8DFF2D991EFF81F6FFCC88 /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
@@ -124,14 +112,6 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		CE8DFF2D991EFF81F6FFCC88 /* Frameworks */ = {
-			isa = PBXGroup;
-			children = (
-				DEA28C46208DE697D0D7AB26 /* Pods_Sudoku.framework */,
-			);
-			name = Frameworks;
-			sourceTree = "<group>";
-		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -139,11 +119,9 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 182201A22E8A7D50004B7803 /* Build configuration list for PBXNativeTarget "Sudoku" */;
 			buildPhases = (
-				AA3CE134B99108867C816D99 /* [CP] Check Pods Manifest.lock */,
 				1822017D2E8A7D4E004B7803 /* Sources */,
 				1822017E2E8A7D4E004B7803 /* Frameworks */,
 				1822017F2E8A7D4E004B7803 /* Resources */,
-				8ED6B647F8D5406FA1FA6003 /* [CP] Copy Pods Resources */,
 			);
 			buildRules = (
 			);
@@ -153,6 +131,10 @@
 				182201832E8A7D4E004B7803 /* Sudoku */,
 			);
 			name = Sudoku;
+			packageProductDependencies = (
+				0DCF58693D824F2EB85D9AA9 /* GoogleMobileAds */,
+				4047CA05F3B14759B0E2426E /* GoogleUserMessagingPlatform */,
+			);
 			productName = Sudoku;
 			productReference = 182201812E8A7D4E004B7803 /* Sudoku.app */;
 			productType = "com.apple.product-type.application";
@@ -232,6 +214,10 @@
 			);
 			mainGroup = 182201782E8A7D4E004B7803;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				9F606BEFD2914A8DA5A444FA /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
+				B3A5B29A3907456A81286988 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 182201822E8A7D4E004B7803 /* Products */;
 			projectDirPath = "";
@@ -267,52 +253,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
-
-/* Begin PBXShellScriptBuildPhase section */
-		8ED6B647F8D5406FA1FA6003 /* [CP] Copy Pods Resources */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-Sudoku/Pods-Sudoku-resources-${CONFIGURATION}-input-files.xcfilelist",
-			);
-			inputPaths = (
-			);
-			name = "[CP] Copy Pods Resources";
-			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-Sudoku/Pods-Sudoku-resources-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Sudoku/Pods-Sudoku-resources.sh\"\n";
-			showEnvVarsInLog = 0;
-		};
-		AA3CE134B99108867C816D99 /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-Sudoku-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
-/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		1822017D2E8A7D4E004B7803 /* Sources */ = {
@@ -475,7 +415,6 @@
 		};
 		182201A32E8A7D50004B7803 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 737BE32A4EBD870855061438 /* Pods-Sudoku.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -501,6 +440,10 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.5.2;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.zz.sudoku;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -511,7 +454,6 @@
 		};
 		182201A42E8A7D50004B7803 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 01CC7184634F98610DE728CE /* Pods-Sudoku.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -537,6 +479,10 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.5.2;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.zz.sudoku;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -653,6 +599,38 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		9F606BEFD2914A8DA5A444FA /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
+			requirement = {
+				kind = exactVersion;
+				version = 13.11.0;
+			};
+		};
+		B3A5B29A3907456A81286988 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git";
+			requirement = {
+				kind = exactVersion;
+				version = 3.1.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		0DCF58693D824F2EB85D9AA9 /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9F606BEFD2914A8DA5A444FA /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
+		};
+		4047CA05F3B14759B0E2426E /* GoogleUserMessagingPlatform */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B3A5B29A3907456A81286988 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */;
+			productName = GoogleUserMessagingPlatform;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 182201792E8A7D4E004B7803 /* Project object */;
 }

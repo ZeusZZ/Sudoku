@@ -154,6 +154,8 @@ Dependencies/
 *.xcodeproj/*
 !*.xcodeproj/project.pbxproj
 !*.xcodeproj/xcshareddata/
+!Sudoku.xcodeproj/project.xcworkspace/
+!Sudoku.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 !*.xcworkspace/contents.xcworkspacedata
 /*.gcno
 

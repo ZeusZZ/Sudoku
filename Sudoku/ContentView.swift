@@ -584,7 +584,7 @@ struct ContentView: View {
                         }))
                     }
                     
-//                    let adSize = currentOrientationAnchoredAdaptiveBanner(width: 375)
+//                    let adSize = largeAnchoredAdaptiveBanner(width: 375)
 //                    BannerViewContainer(adSize)
 //                      .frame(width: adSize.size.width, height: adSize.size.height)
                 }
