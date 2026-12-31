@@ -1,10 +1,19 @@
 # SudokuSSS 更新说明上传
 
-只更新 iOS 已有版本草稿中的「此版本新增内容」字段（`whatsNew`）。不会新建版本或语言，不修改标题、简介、关键词、截图和审核资料，也不会上传构建或提交审核。
+只更新 iOS 版本草稿中的「此版本新增内容」字段（`whatsNew`）。不会新建语言，不修改标题、简介、关键词、截图和审核资料，也不会上传构建或提交审核。
+
+## 自动创建 iOS 版本草稿
+
+版本号取自 `release.json`。核对应用及版本后，脚本按以下规则处理。
+
+- `--check-remote` 只读。已有可编辑的目标版本时检查差异。若需要新建，显示 `Plan: create iOS`，此时还不能核对新版本的语言和素材。
+- `--apply` 复用已有草稿。目标版本不存在时才[创建 iOS 版本](https://developer.apple.com/documentation/appstoreconnectapi/post-v1-appstoreversions)，再继续同步。当前配置为手动发布，脚本不会上传构建、提交审核或发布应用。
+- 同版本已发布或不可编辑、有其他待处理版本、版本号没有递增或应用身份不匹配时停止。更新已有应用时，后台应有可分发的上一版。
+- 新建后 Apple 可能仍在复制语言。仅更新 `whatsNew` 时会等待并检查全部目标语言，缺少语言不会写入部分文案。中断不会删除已创建的草稿，重新检查并执行即可。
 
 ## 使用方法
 
-需要 Node.js 22 或更新版本，无需安装 npm 依赖。进入 `Sudoku/AppStore`。在 App Store Connect 创建对应版本的 iOS 草稿，确认已包含英文（美国）和简体中文。
+需要 Node.js 22 或更新版本，无需安装 npm 依赖。进入 `Sudoku/AppStore`。确认 App Store Connect 中应用已有英文（美国）和简体中文。无需提前创建新版本。
 
 ```bash
 ./upload.sh

@@ -1,4 +1,4 @@
-// Pane's team-key flow, limited to reads and version localization updates.
+// Pane's team-key flow, with iOS draft creation and release note updates.
 import assert from 'node:assert/strict';
 import { createPrivateKey, sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -19,10 +19,9 @@ function token() {
 }
 
 export class ASC {
-  async request(path, body) {
+  async request(path, body, method = body ? 'PATCH' : 'GET') {
     const url = new URL(path, base);
     assert.equal(url.origin, base, 'Unexpected App Store Connect host');
-    const method = body ? 'PATCH' : 'GET';
     const headers = { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' };
     for (let attempt = 0; ; attempt++) {
       const res = await fetch(url, {
@@ -34,7 +33,9 @@ export class ASC {
         await pause(1000 * Math.min(120, Number(res.headers.get('retry-after')) || 2 ** attempt));
         continue;
       }
-      throw new Error(method + ' ' + url.pathname + ' HTTP ' + res.status + ' ' + (await res.text()).slice(0, 1500));
+      const error = new Error(method + ' ' + url.pathname + ' HTTP ' + res.status + ' ' + (await res.text()).slice(0, 1500));
+      error.status = res.status;
+      throw error;
     }
   }
 
@@ -49,10 +50,11 @@ export class ASC {
     return rows;
   }
 
-  async updateNotes(id, whatsNew) {
-    const type = 'appStoreVersionLocalizations';
-    await this.request('/v1/' + type + '/' + encodeURIComponent(id), {
-      data: { type, id, attributes: { whatsNew } }
-    });
+  async create(type, attributes, relationships) {
+    return (await this.request('/v1/' + type, { data: { type, attributes, relationships } }, 'POST')).data;
+  }
+
+  async patch(type, id, attributes) {
+    await this.request('/v1/' + type + '/' + encodeURIComponent(id), { data: { type, id, attributes } }, 'PATCH');
   }
 }

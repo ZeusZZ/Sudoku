@@ -95,3 +95,29 @@ test('stale remote data after PATCH cannot report success', async () => {
   api.ignore = true;
   await assert.rejects(sync(api, batch, true, quiet), /Read-back mismatch/);
 });
+
+test('Sudoku flow: one POST before notes, preview and retries never create duplicates', async () => {
+  const api = new Mock();
+  const [draft] = api.drafts.splice(0);
+  api.drafts.push({ id: 'prev', attributes: {
+    platform: 'IOS', versionString: '1.5.2', appVersionState: 'READY_FOR_DISTRIBUTION'
+  } });
+  const request = api.request.bind(api);
+  api.request = async (url, body, method) => {
+    if (url !== '/v1/appStoreVersions') return request(url, body);
+    assert.equal(method, 'POST');
+    assert.deepEqual(body.data, {
+      type: 'appStoreVersions',
+      attributes: { platform: 'IOS', versionString: batch.cfg.version, releaseType: 'MANUAL' },
+      relationships: { app: { data: { type: 'apps', id: batch.cfg.appId } } }
+    });
+    api.writes.push('create');
+    api.drafts.push(draft);
+    return { data: draft };
+  };
+  await sync(api, batch, false, quiet);
+  assert.deepEqual(api.writes, []);
+  await sync(api, batch, true, quiet);
+  await sync(api, batch, true, quiet);
+  assert.deepEqual(api.writes, ['create', 'en-US', 'zh-Hans']);
+});

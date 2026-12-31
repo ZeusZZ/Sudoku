@@ -1,3 +1,4 @@
+import { resolveVersion, syncNotes } from './version-draft.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -6,9 +7,6 @@ import { ASC } from './asc.mjs';
 
 const root = new URL('../', import.meta.url);
 const json = file => JSON.parse(readFileSync(new URL(file, root), 'utf8'));
-const editable = new Set(['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED',
-  'METADATA_REJECTED', 'INVALID_BINARY', 'READY_FOR_REVIEW']);
-const state = ({ attributes: a }) => a.state ?? a.appVersionState ?? a.appStoreState;
 
 export function options(args) {
   const { values: o } = parseArgs({ args, options: {
@@ -49,39 +47,10 @@ export async function sync(api, { cfg, entries }, apply = false, log = console.l
   const app = '/v1/apps/' + cfg.appId;
   const { data } = await api.request(app);
   assert.equal(data.attributes.bundleId, cfg.bundleId, 'Remote Bundle ID mismatch');
-  const versions = await api.list(app + '/appStoreVersions?filter[platform]=IOS');
-  const matches = versions.filter(v => v.attributes.platform === cfg.platform &&
-    v.attributes.versionString === cfg.version && editable.has(state(v)));
-  const available = versions.map(v => v.attributes.versionString + ' (' + state(v) + ')');
-  assert(matches.length === 1 && matches[0].id,
-    'Expected one editable iOS ' + cfg.version + '. Remote versions: ' + (available.join(', ') || 'none'));
-  const [draft] = matches;
-  log('Matched iOS', cfg.version, state(draft), draft.id);
-  const path = '/v1/appStoreVersions/' + encodeURIComponent(draft.id) + '/appStoreVersionLocalizations';
-  const rows = await api.list(path);
-  // Resolve every requested locale before the first PATCH. Never create a partial localization.
-  const plan = entries.map(({ locale, whatsNew }) => {
-    const found = rows.filter(r => r.attributes.locale === locale);
-    assert(found.length === 1 && found[0].id, 'Expected one ' + locale + ' localization. Remote locales: ' +
-      (rows.map(r => r.attributes.locale).join(', ') || 'none'));
-    const [row] = found;
-    const changed = row.attributes.whatsNew !== whatsNew;
-    log(locale, changed ? 'PATCH whatsNew' : 'Already in sync');
-    return { locale, id: row.id, whatsNew, changed };
-  });
-  if (!apply) return;
-  for (const item of plan) {
-    if (!item.changed) continue;
-    await api.updateNotes(item.id, item.whatsNew);
-    log(item.locale, 'updated');
-  }
-  if (plan.some(item => item.changed)) {
-    const fresh = await api.list(path);
-    for (const item of plan) {
-      assert(fresh.some(r => r.id === item.id && r.attributes.whatsNew === item.whatsNew),
-        'Read-back mismatch for ' + item.locale + '. Retry --check-remote.');
-    }
-  }
+  const resolved = await resolveVersion(api, cfg, { apply, parts: ['whatsNew'] }, log);
+  if (!resolved) return;
+  const notes = entries.map(({ locale, whatsNew }) => ({ locale, version: { whatsNew } }));
+  await syncNotes(api, resolved, notes, apply, log);
 }
 
 async function main() {
