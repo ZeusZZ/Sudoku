@@ -16,7 +16,7 @@ struct LaunchArtwork: View {
                     .frame(width: 112, height: 112)
                     .clipShape(RoundedRectangle(cornerRadius: 25, style: .continuous))
                     .scaleEffect(reduceMotion ? 1 : 0.98 - 0.06 * cos(2 * .pi * progress))
-                    .accessibilityLabel(Text("SudokuSSS"))
+                    .accessibilityLabel(Text(Consts.displayName))
             }
         }
         .ignoresSafeArea()

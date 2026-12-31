@@ -13,6 +13,8 @@ func designFontSize(_ size: CGFloat) -> CGFloat {
 }
 
 struct Consts {
+    static let displayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+        ?? ProcessInfo.processInfo.processName
     static var screenScale: CGFloat { UIScreen.main.scale }
     static var screenBounds: CGRect { UIScreen.main.bounds }
     static var screenSize: CGSize { screenBounds.size }

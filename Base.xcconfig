@@ -1,0 +1,8 @@
+// Shared by Debug and Release.
+APP_DISPLAY_NAME = SudokuSSS
+MARKETING_VERSION = 1.5.3
+
+// The Sudoku scheme writes the current Git commit count before each build.
+// The default lets Xcode load a fresh checkout before the first build.
+CURRENT_PROJECT_VERSION = 1
+#include? "build/Generated-BuildNumber.xcconfig"

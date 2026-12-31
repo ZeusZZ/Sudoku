@@ -598,7 +598,7 @@ struct ContentView: View {
                 }
 //                .frame(maxWidth: width)
                 .disabled(board.isLoading)
-                .navigationTitle("SudokuSSS")
+                .navigationTitle(Consts.displayName)
                 .navigationBarItems(trailing: HStack {
                     if showsLeaderboardButton {
                         Button {
